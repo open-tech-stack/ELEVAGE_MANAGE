@@ -1,0 +1,43 @@
+# Élevage Manager : backend
+
+Microservices NestJS 12 (monorepo), PostgreSQL (Prisma 7), événements Redis Streams, découverte de services (statique ou Consul), Docker.
+
+| Service | Rôle | Port | État |
+|---|---|---|---|
+| `gateway` | Point d'entrée unique : jeton, limitation de débit, routage, documentation Swagger assemblée | 3000 | prêt |
+| `auth` | Comptes, connexion par code, sessions, blocage, console Open Numeric | 3001 | prêt |
+| `billing`, `farms`, `tasks`, `health`, `finance`, `content`, `notifications`, `ai-gateway`, `analytics` | voir `docs/FEUILLE_DE_ROUTE.md` | | à venir |
+
+## Démarrer en local
+
+```bash
+npm ci
+cp .env.example .env            # puis remplir : npm run keys:generate donne les clés JWT
+docker compose up -d postgres redis consul     # ou un PostgreSQL local
+npm run prisma:generate
+npm run prisma:migrate:auth
+npm run start:auth              # http://localhost:3001/docs
+npm run start:gateway           # http://localhost:3000/docs (toute l'API)
+```
+
+Avec `SEED_DEMO=true`, les comptes du frontend sont créés : propriétaire `70000001` / `111111`, Open Numeric `70000009` / `999999`.
+
+Tout en conteneurs : `docker compose up -d --build` (passerelle sur le port 3000).
+
+Chaque service se lance et s'arrête seul. Si `auth` est arrêté, la passerelle répond `503 SERVICE_UNAVAILABLE` pour ses routes et le reste continue ; au redémarrage il se réenregistre et reprend.
+
+## Qualité
+
+```bash
+npm run typecheck && npm run lint
+npm test            # tests unitaires
+npm run test:e2e    # tests de bout en bout : vraie base PostgreSQL (TEST_DATABASE_URL, par défaut localhost:5433)
+```
+
+## Documentation
+
+- `docs/ARCHITECTURE.md` : organisation, couches, événements, découverte, sécurité
+- `docs/AJOUTER_UN_SERVICE.md` : pas à pas
+- `docs/REGLES_METIER.md` : règles validées avec Open Numeric (abonnement, paiement Orange Money, équipe, guides, IA)
+- `docs/FEUILLE_DE_ROUTE.md` : prochains services et ordre
+- `docs/DECISIONS.md` : choix techniques et leurs raisons

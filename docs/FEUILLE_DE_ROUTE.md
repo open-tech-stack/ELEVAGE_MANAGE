@@ -1,0 +1,15 @@
+# Feuille de route des services
+
+| # | Service | Contenu | Dépend de |
+|---|---|---|---|
+| 1 | `gateway`, `auth` | **Fait.** Comptes, sessions, blocage, console, routage, documentation. | |
+| 2 | `billing` | Formules, abonnement **du propriétaire**, déclaration de paiement Orange Money, vérification par Open Numeric, activation, prolongation, suspension, résiliation, limites, événement `SubscriptionChanged`. | auth |
+| 3 | `farms` | Fermes (CRUD, au moins une par propriétaire), équipe et périmètres, rémunérations, lots, événements d'élevage, stocks. Verrouille les fermes selon l'abonnement. | auth, billing |
+| 4 | `tasks` | Protocoles, tâches du jour, preuves, validation, reports. | farms |
+| 5 | `health`, `finance` | Incidents, traitements, délais d'attente ; notes de vente, dépenses, paie. | farms |
+| 6 | `content` | Guides, modèles d'élevage, vérification, pièces jointes, recommandation selon le contenu de la ferme. | farms |
+| 7 | `notifications` | Notifications, annonces, SMS (simulé puis réel), boîte d'envoi. | tous (événements) |
+| 8 | `ai-gateway` | Assistant, quota, filtre médicament/dose, OpenRouter. | billing, farms |
+| 9 | `analytics` | Usage, progression, automatisations, audit plateforme. | tous (événements) |
+
+Chaque étape livre : service, migrations, Swagger, tests de bout en bout, ligne dans la passerelle, branchement du frontend écran par écran (la fausse API du frontend est remplacée route par route).

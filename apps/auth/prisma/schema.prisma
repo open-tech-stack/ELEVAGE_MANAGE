@@ -1,0 +1,115 @@
+// Service auth : seul propriétaire de ces tables (schéma PostgreSQL « auth »).
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["auth"]
+}
+
+enum PlatformRole {
+  NONE
+  SUPER_ADMIN
+  SUPPORT
+  FINANCE
+  CONTENT
+
+  @@schema("auth")
+}
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+
+  @@schema("auth")
+}
+
+model User {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  name            String
+  /** Numéro au format international (E.164), unique. */
+  phone           String       @unique
+  codeHash        String
+  codeChangedAt   DateTime     @default(now())
+  /** Vrai quand le code a été communiqué par un tiers (Open Numeric) : changement conseillé à la première connexion. */
+  mustChangeCode  Boolean      @default(false)
+  platformRole    PlatformRole @default(NONE)
+  status          UserStatus   @default(ACTIVE)
+  blockedReason   String?
+  blockedAt       DateTime?
+  blockedBy       String?      @db.Uuid
+  suspicious      Boolean      @default(false)
+  failedAttempts  Int          @default(0)
+  lockedUntil     DateTime?
+  lastLoginAt     DateTime?
+  /** Identifiant de l'administrateur qui a créé le compte ; vide si inscription libre. */
+  createdBy       String?      @db.Uuid
+  /** Champs libres pour les évolutions (préférences, étiquettes). */
+  metadata        Json         @default("{}")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  sessions        Session[]
+  loginEvents     LoginEvent[]
+
+  @@index([status])
+  @@index([suspicious])
+  @@index([createdAt])
+  @@map("users")
+  @@schema("auth")
+}
+
+model Session {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /** Empreinte SHA-256 du jeton de rafraîchissement : le jeton lui-même n'est jamais stocké. */
+  tokenHash   String    @unique
+  /** Une famille regroupe les jetons issus d'une même connexion : réutilisation d'un ancien jeton = toute la famille révoquée. */
+  familyId    String    @db.Uuid
+  userAgent   String?
+  ip          String?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  replacedById String?  @db.Uuid
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("sessions")
+  @@schema("auth")
+}
+
+model LoginEvent {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String?  @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  phone     String
+  success   Boolean
+  reason    String?
+  ip        String?
+  at        DateTime @default(now())
+
+  @@index([at])
+  @@index([userId, at])
+  @@map("login_events")
+  @@schema("auth")
+}
+
+model OutboxEvent {
+  id          String    @id @db.Uuid
+  type        String
+  payload     Json
+  attempts    Int       @default(0)
+  lastError   String?
+  lockedUntil DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+  @@schema("auth")
+}
