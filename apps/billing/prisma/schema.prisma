@@ -1,0 +1,155 @@
+// Service billing : formules, abonnements des propriétaires, paiements (schéma PostgreSQL « billing »).
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["billing"]
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  SUSPENDED
+  TERMINATED
+  EXPIRED
+
+  @@schema("billing")
+}
+
+enum PaymentStatus {
+  SUBMITTED
+  VERIFIED
+  REJECTED
+  CANCELLED
+
+  @@schema("billing")
+}
+
+enum PaymentIntent {
+  NEW
+  RENEW
+  CHANGE
+
+  @@schema("billing")
+}
+
+model Plan {
+  /// Identifiant lisible : discovery, standard, pro, business, ou une nouvelle formule créée depuis la console.
+  id           String   @id
+  name         String
+  /// Prix d'un mois, en francs CFA (entier).
+  priceMonthly Int
+  limits       Json
+  features     Json
+  active       Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("plans")
+  @@schema("billing")
+}
+
+model PaymentMethod {
+  code           String   @id
+  label          String
+  enabled        Boolean  @default(true)
+  /// Paiement attendu en ligne (Orange Money) ou saisi par Open Numeric (espèces, autre).
+  selfService    Boolean  @default(true)
+  /// Numéro du compte marchand ou de dépôt.
+  merchantNumber String?
+  /// Code à composer, ex. « *144*10*{merchant}*{amount}# ».
+  ussdTemplate   String?
+  instructions   String?
+  updatedAt      DateTime @updatedAt
+
+  @@map("payment_methods")
+  @@schema("billing")
+}
+
+model Subscription {
+  id                 String             @id @db.Uuid
+  /// Un seul abonnement courant par propriétaire.
+  ownerId            String             @unique @db.Uuid
+  planId             String
+  status             SubscriptionStatus
+  startsAt           DateTime
+  endsAt             DateTime
+  suspendedReason    String?
+  terminatedReason   String?
+  expiringNotifiedAt DateTime?
+  expiredNotifiedAt  DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  events             SubscriptionEvent[]
+
+  @@index([status, endsAt])
+  @@map("subscriptions")
+  @@schema("billing")
+}
+
+model SubscriptionEvent {
+  id             String       @id @db.Uuid
+  subscriptionId String       @db.Uuid
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  type           String
+  planId         String?
+  note           String?
+  actorId        String?      @db.Uuid
+  at             DateTime     @default(now())
+
+  @@index([subscriptionId, at])
+  @@map("subscription_events")
+  @@schema("billing")
+}
+
+model Payment {
+  id                   String        @id @db.Uuid
+  ownerId              String        @db.Uuid
+  planId               String
+  months               Int
+  intent               PaymentIntent
+  method               String
+  status               PaymentStatus
+  /// Montant attendu, figé à la demande (le prix de la formule peut changer ensuite).
+  expectedAmount       Int
+  declaredAmount       Int?
+  payerNumber          String?
+  declaredReference    String?
+  declaredPaidAt       DateTime?
+  submittedAt          DateTime      @default(now())
+  receivedAmount       Int?
+  /// Référence de transaction Orange Money relevée par Open Numeric : unique, un paiement ne sert qu'une fois.
+  receivedReference    String?       @unique
+  receivedAt           DateTime?
+  receivedFrom         String?
+  verifiedBy           String?       @db.Uuid
+  verifiedAt           DateTime?
+  rejectionReason      String?
+  note                 String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  @@index([ownerId, submittedAt])
+  @@index([status, submittedAt])
+  @@map("payments")
+  @@schema("billing")
+}
+
+model OutboxEvent {
+  id          String    @id @db.Uuid
+  type        String
+  payload     Json
+  attempts    Int       @default(0)
+  lastError   String?
+  lockedUntil DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+  @@schema("billing")
+}

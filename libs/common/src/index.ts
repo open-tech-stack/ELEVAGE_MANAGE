@@ -9,3 +9,4 @@ export * from './bootstrap/bootstrap-service';
 export * from './health/health.module';
 export * from './health/health.controller';
 export * from './logging.module';
+export * from './phone-number';

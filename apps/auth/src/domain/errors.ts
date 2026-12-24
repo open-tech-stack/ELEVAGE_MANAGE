@@ -19,9 +19,6 @@ export class PhoneAlreadyUsedError extends ConflictError {
 export class UserNotFoundError extends NotFoundError {
   constructor() { super('Utilisateur introuvable', ErrorCode.UserNotFound); }
 }
-export class InvalidPhoneError extends ValidationError {
-  constructor() { super('Numéro de téléphone invalide', ErrorCode.InvalidPhone); }
-}
 export class InvalidCodeFormatError extends ValidationError {
   constructor(length: number) { super(`Le code doit comporter ${length} chiffres`, ErrorCode.InvalidCode); }
 }

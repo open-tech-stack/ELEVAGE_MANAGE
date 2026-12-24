@@ -22,6 +22,12 @@ export const DEFAULT_ROUTES: RouteRule[] = [
     public: [{ method: 'POST', path: 'auth/register' }, { method: 'POST', path: 'auth/login' }, { method: 'POST', path: 'auth/refresh' }],
     rateLimits: [{ method: 'POST', path: 'auth/login', limit: 10, windowSeconds: 60 }, { method: 'POST', path: 'auth/register', limit: 5, windowSeconds: 60 }, { method: 'POST', path: 'auth/refresh', limit: 30, windowSeconds: 60 }],
   },
+  {
+    // « internal » n'est volontairement pas routé : réservé au service à service.
+    prefixes: ['plans', 'payments', 'subscriptions'], service: ServiceName.Billing,
+    public: [{ method: 'GET', path: 'plans' }],
+    rateLimits: [{ method: 'POST', path: 'payments/declarations', limit: 10, windowSeconds: 60 }],
+  },
 ];
 
 export function parseRoutes(raw?: string): RouteRule[] {

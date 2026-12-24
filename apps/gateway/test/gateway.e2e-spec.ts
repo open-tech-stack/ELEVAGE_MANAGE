@@ -108,7 +108,9 @@ describe('Passerelle + service auth (deux applications réelles, vraie base)', (
   it('liste les services en ligne pour la console', async () => {
     const admin = await gw().post(`${V}/auth/login`).send({ phone: '70000009', code: '999999' }).expect(200);
     const r = await gw().get(`${V}/gateway/services`).set('Authorization', `Bearer ${admin.body.accessToken}`).expect(200);
-    expect(r.body.services).toEqual([expect.objectContaining({ name: 'auth', status: 'up' })]);
+    expect(r.body.services).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'auth', status: 'up' })]));
+    // billing n'est pas lancé dans ce test : il n'est pas annoncé comme en ligne
+    expect(r.body.services.find((x: { name: string }) => x.name === 'billing')?.status).not.toBe('up');
   });
 
   it('répond 503 proprement quand le service est arrêté, puis se rétablit au redémarrage', async () => {

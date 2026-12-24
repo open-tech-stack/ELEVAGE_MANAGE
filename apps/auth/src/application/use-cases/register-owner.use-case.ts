@@ -3,14 +3,14 @@ import { Clock, IdGenerator } from '@elevage/common';
 import { AccessCode } from '../../domain/access-code';
 import { PhoneAlreadyUsedError } from '../../domain/errors';
 import { LOGIN_POLICY, LoginPolicy } from '../../domain/login-policy';
-import { PhoneNumber } from '../../domain/phone-number';
+import { PhoneNumber } from '@elevage/common';
 import { CodeHasher } from '../../domain/ports/security.ports';
 import { UserRepository } from '../../domain/ports/user.repository';
 import { User } from '../../domain/user.entity';
 import { PHONE_RULES } from '../phone-rules';
 import { SessionIssuer } from '../services/session-issuer.service';
 import { AuthResult, ClientInfo } from '../views';
-import type { PhoneRules } from '../../domain/phone-number';
+import type { PhoneRules } from '@elevage/common';
 
 export interface RegisterOwnerCommand { name: string; phone: string; code: string }
 

@@ -30,3 +30,18 @@ export interface ApiError {
   path?: string;
   timestamp: string;
 }
+
+/** Codes propres à la facturation. */
+export const BillingErrorCode = {
+  PlanNotFound: 'PLAN_NOT_FOUND',
+  PlanInactive: 'PLAN_INACTIVE',
+  PaymentMethodUnavailable: 'PAYMENT_METHOD_UNAVAILABLE',
+  AmountMismatch: 'AMOUNT_MISMATCH',
+  PaymentAlreadyPending: 'PAYMENT_ALREADY_PENDING',
+  PaymentNotFound: 'PAYMENT_NOT_FOUND',
+  PaymentNotPending: 'PAYMENT_NOT_PENDING',
+  ReferenceAlreadyUsed: 'REFERENCE_ALREADY_USED',
+  SubscriptionNotFound: 'SUBSCRIPTION_NOT_FOUND',
+  InvalidSubscriptionState: 'INVALID_SUBSCRIPTION_STATE',
+  OwnerNotFound: 'OWNER_NOT_FOUND',
+} as const;

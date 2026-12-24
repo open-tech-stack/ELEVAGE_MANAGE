@@ -4,14 +4,82 @@
   "sourceRoot": "apps/gateway/src",
   "monorepo": true,
   "root": "apps/gateway",
-  "compilerOptions": { "tsConfigPath": "tsconfig.build.json", "deleteOutDir": true },
+  "compilerOptions": {
+    "tsConfigPath": "tsconfig.build.json",
+    "deleteOutDir": true
+  },
   "projects": {
-    "gateway": { "type": "application", "root": "apps/gateway", "entryFile": "main", "sourceRoot": "apps/gateway/src", "compilerOptions": { "tsConfigPath": "tsconfig.build.json" } },
-    "auth": { "type": "application", "root": "apps/auth", "entryFile": "main", "sourceRoot": "apps/auth/src", "compilerOptions": { "tsConfigPath": "tsconfig.build.json" } },
-    "common": { "type": "library", "root": "libs/common", "entryFile": "index", "sourceRoot": "libs/common/src", "compilerOptions": { "tsConfigPath": "tsconfig.build.json" } },
-    "contracts": { "type": "library", "root": "libs/contracts", "entryFile": "index", "sourceRoot": "libs/contracts/src", "compilerOptions": { "tsConfigPath": "tsconfig.build.json" } },
-    "messaging": { "type": "library", "root": "libs/messaging", "entryFile": "index", "sourceRoot": "libs/messaging/src", "compilerOptions": { "tsConfigPath": "tsconfig.build.json" } },
-    "discovery": { "type": "library", "root": "libs/discovery", "entryFile": "index", "sourceRoot": "libs/discovery/src", "compilerOptions": { "tsConfigPath": "tsconfig.build.json" } },
-    "security": { "type": "library", "root": "libs/security", "entryFile": "index", "sourceRoot": "libs/security/src", "compilerOptions": { "tsConfigPath": "tsconfig.build.json" } }
+    "gateway": {
+      "type": "application",
+      "root": "apps/gateway",
+      "entryFile": "main",
+      "sourceRoot": "apps/gateway/src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.build.json"
+      }
+    },
+    "auth": {
+      "type": "application",
+      "root": "apps/auth",
+      "entryFile": "main",
+      "sourceRoot": "apps/auth/src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.build.json"
+      }
+    },
+    "common": {
+      "type": "library",
+      "root": "libs/common",
+      "entryFile": "index",
+      "sourceRoot": "libs/common/src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.build.json"
+      }
+    },
+    "contracts": {
+      "type": "library",
+      "root": "libs/contracts",
+      "entryFile": "index",
+      "sourceRoot": "libs/contracts/src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.build.json"
+      }
+    },
+    "messaging": {
+      "type": "library",
+      "root": "libs/messaging",
+      "entryFile": "index",
+      "sourceRoot": "libs/messaging/src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.build.json"
+      }
+    },
+    "discovery": {
+      "type": "library",
+      "root": "libs/discovery",
+      "entryFile": "index",
+      "sourceRoot": "libs/discovery/src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.build.json"
+      }
+    },
+    "security": {
+      "type": "library",
+      "root": "libs/security",
+      "entryFile": "index",
+      "sourceRoot": "libs/security/src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.build.json"
+      }
+    },
+    "billing": {
+      "type": "application",
+      "root": "apps/billing",
+      "entryFile": "main",
+      "sourceRoot": "apps/billing/src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.build.json"
+      }
+    }
   }
 }

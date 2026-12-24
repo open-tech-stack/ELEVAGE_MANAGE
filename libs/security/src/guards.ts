@@ -1,10 +1,13 @@
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/common';
+import { timingSafeEqual } from 'node:crypto';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { ErrorCode, PlatformRole, Principal } from '@elevage/contracts';
 import { ForbiddenError, RequestContextStore, UnauthorizedError } from '@elevage/common';
-import { IS_PUBLIC, PLATFORM_ROLES } from './decorators';
+import { IS_INTERNAL, IS_PUBLIC, PLATFORM_ROLES } from './decorators';
 import { TokenVerifier } from './token-verifier';
+
+export const INTERNAL_KEY = Symbol('INTERNAL_KEY');
 
 /** Refus par défaut : toute route exige un jeton valide sauf si elle est marquée @Public(). */
 @Injectable()
@@ -32,5 +35,18 @@ export class PlatformRolesGuard implements CanActivate {
     const role = principal?.platformRole;
     if (role === 'SUPER_ADMIN' || (role && roles.includes(role))) return true;
     throw new ForbiddenError('Réservé à Open Numeric', ErrorCode.Forbidden);
+  }
+}
+
+/** Service à service : en-tête x-internal-key comparé à temps constant. Actif seulement sur les routes @InternalOnly(). */
+@Injectable()
+export class InternalKeyGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector, @Inject(INTERNAL_KEY) private readonly key: string | undefined) {}
+  canActivate(ctx: ExecutionContext): boolean {
+    if (!this.reflector.getAllAndOverride<boolean>(IS_INTERNAL, [ctx.getHandler(), ctx.getClass()])) return true;
+    const given = ctx.switchToHttp().getRequest<Request>().header('x-internal-key') ?? '';
+    const a = Buffer.from(given), b = Buffer.from(this.key ?? '');
+    if (!this.key || a.length !== b.length || !timingSafeEqual(a, b)) throw new ForbiddenError('Appel interne refusé');
+    return true;
   }
 }

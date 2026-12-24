@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/comm
 import { Clock, IdGenerator } from '@elevage/common';
 import { PlatformRole } from '@elevage/contracts';
 import { AUTH_CONFIG, AuthConfig } from '../../config/auth.config';
-import { PhoneNumber, PhoneRules } from '../../domain/phone-number';
+import { PhoneNumber, PhoneRules } from '@elevage/common';
 import { CodeHasher } from '../../domain/ports/security.ports';
 import { UserRepository } from '../../domain/ports/user.repository';
 import { User } from '../../domain/user.entity';

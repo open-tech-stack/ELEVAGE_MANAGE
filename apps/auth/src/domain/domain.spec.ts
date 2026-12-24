@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AuthEvents } from '@elevage/contracts';
-import { PhoneNumber } from './phone-number';
+import { PhoneNumber } from '@elevage/common';
 import { User } from './user.entity';
 
 const rules = { defaultCountryCode: '226', nationalLength: 8 };

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Clock } from '@elevage/common';
 import { AccountBlockedError, AccountLockedError, InvalidCredentialsError } from '../../domain/errors';
 import { LOGIN_POLICY, LoginPolicy } from '../../domain/login-policy';
-import { PhoneNumber, PhoneRules } from '../../domain/phone-number';
+import { PhoneNumber, PhoneRules } from '@elevage/common';
 import { LoginEventRepository } from '../../domain/ports/login-event.repository';
 import { CodeHasher } from '../../domain/ports/security.ports';
 import { UserRepository } from '../../domain/ports/user.repository';

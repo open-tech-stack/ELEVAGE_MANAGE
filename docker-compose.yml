@@ -1,6 +1,6 @@
 # Développement et petit serveur. Chaque service se lance, s'arrête et se relance seul :
 #   docker compose up -d postgres redis consul
-#   docker compose up -d auth gateway
+#   docker compose up -d auth billing gateway
 #   docker compose stop auth        # la passerelle répond 503 « service indisponible » pour auth, le reste continue
 name: elevage
 
@@ -45,6 +45,24 @@ services:
       PORT: 3001
       SERVICE_PUBLIC_URL: http://auth:3001
       AUTH_DATABASE_URL: ${AUTH_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=auth}
+    depends_on: { postgres: { condition: service_healthy }, consul: { condition: service_started }, redis: { condition: service_started } }
+
+  migrate-billing:
+    profiles: [tools]
+    build: { context: ., dockerfile: docker/Dockerfile, target: migrate, args: { APP: billing } }
+    env_file: [.env]
+    environment: { BILLING_DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/elevage?schema=billing" }
+    depends_on: { postgres: { condition: service_healthy } }
+
+  billing:
+    <<: *service
+    build: { context: ., dockerfile: docker/Dockerfile, args: { APP: billing } }
+    environment:
+      <<: *common-env
+      PORT: 3002
+      SERVICE_PUBLIC_URL: http://billing:3002
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
+      BILLING_DATABASE_URL: ${BILLING_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=billing}
     depends_on: { postgres: { condition: service_healthy }, consul: { condition: service_started }, redis: { condition: service_started } }
 
   gateway:

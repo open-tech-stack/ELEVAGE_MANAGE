@@ -1,4 +1,9 @@
-import { InvalidPhoneError } from './errors';
+import { ErrorCode } from '@elevage/contracts';
+import { ValidationError } from './errors/domain-error';
+
+class InvalidPhoneError extends ValidationError {
+  constructor() { super('Numéro de téléphone invalide', ErrorCode.InvalidPhone); }
+}
 
 export interface PhoneRules { defaultCountryCode: string; nationalLength: number }
 
