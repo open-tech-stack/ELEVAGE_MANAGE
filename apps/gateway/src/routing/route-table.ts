@@ -28,6 +28,7 @@ export const DEFAULT_ROUTES: RouteRule[] = [
     public: [{ method: 'GET', path: 'plans' }],
     rateLimits: [{ method: 'POST', path: 'payments/declarations', limit: 10, windowSeconds: 60 }],
   },
+  { prefixes: ['farms'], service: ServiceName.Farms, public: [], rateLimits: [] },
 ];
 
 export function parseRoutes(raw?: string): RouteRule[] {

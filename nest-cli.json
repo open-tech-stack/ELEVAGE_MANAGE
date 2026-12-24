@@ -80,6 +80,15 @@
       "compilerOptions": {
         "tsConfigPath": "tsconfig.build.json"
       }
+    },
+    "farms": {
+      "type": "application",
+      "root": "apps/farms",
+      "entryFile": "main",
+      "sourceRoot": "apps/farms/src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.build.json"
+      }
     }
   }
 }

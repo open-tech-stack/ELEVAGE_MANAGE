@@ -193,4 +193,32 @@ describe('Service auth (bout en bout, vraie base PostgreSQL)', () => {
     await request(app.getHttpServer()).get('/health/live').expect(200);
     await request(app.getHttpServer()).get('/health/ready').expect(200);
   });
+  describe('route interne (service à service)', () => {
+    const KEY = 'cle-de-test-interne-0123456789';
+    const provision = (body: object, key: string | null = KEY) => {
+      const r = api(app).post(`${V}/internal/accounts`);
+      return (key ? r.set('x-internal-key', key) : r).send(body);
+    };
+    const owner = '0192f3a0-0000-7000-8000-000000000001';
+
+    it('refuse sans clé de service, même avec un jeton administrateur', async () => {
+      await provision({ name: 'Issa', phone: '70123456', createdBy: owner }, null).expect(403);
+      await provision({ name: 'Issa', phone: '70123456', createdBy: owner }, 'mauvaise-cle-0123456789').expect(403);
+      const token = await adminToken();
+      await api(app).post(`${V}/internal/accounts`).set('Authorization', `Bearer ${token}`).send({ name: 'Issa', phone: '70123456', createdBy: owner }).expect(403);
+    });
+
+    it('crée le compte avec un code utilisable, puis réutilise le même numéro sans code', async () => {
+      const created = await provision({ name: 'Issa Ouedraogo', phone: '70123456', createdBy: owner }).expect(200);
+      expect(created.body).toMatchObject({ created: true, phone: '+22670123456' });
+      expect(created.body.code).toMatch(/^\d{6}$/);
+      await login('70123456', created.body.code).expect(200);
+      const again = await provision({ name: 'Autre nom', phone: '+226 70 12 34 56', createdBy: owner }).expect(200);
+      expect(again.body).toMatchObject({ created: false, userId: created.body.userId, code: null });
+    });
+
+    it('refuse un numéro invalide', async () => {
+      expect((await provision({ name: 'Issa', phone: '12', createdBy: owner }).expect(400)).body.code).toBe('INVALID_PHONE');
+    });
+  });
 });

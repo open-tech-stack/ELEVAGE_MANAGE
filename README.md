@@ -6,6 +6,7 @@ Microservices NestJS 12 (monorepo), PostgreSQL (Prisma 7), événements Redis St
 |---|---|---|---|
 | `gateway` | Point d'entrée unique : jeton, limitation de débit, routage, documentation Swagger assemblée | 3000 | prêt |
 | `auth` | Comptes, connexion par code, sessions, blocage, console Open Numeric | 3001 | prêt |
+| `farms` | Fermes du propriétaire (au moins une), équipe avec rémunérations, lots, contenu de la ferme pour les guides | 3003 | prêt |
 | `billing` | Formules, abonnement du propriétaire, paiement Orange Money (déclaration puis vérification), droits d'accès | 3002 | prêt |
 | `billing`, `farms`, `tasks`, `health`, `finance`, `content`, `notifications`, `ai-gateway`, `analytics` | voir `docs/FEUILLE_DE_ROUTE.md` | | à venir |
 
@@ -18,7 +19,9 @@ docker compose up -d postgres redis consul     # ou un PostgreSQL local
 npm run prisma:generate
 npm run prisma:migrate:auth
 npm run prisma:migrate:billing
+npm run prisma:migrate:farms
 npm run start:billing           # http://localhost:3002/docs
+npm run start:farms             # http://localhost:3003/docs
 npm run start:auth              # http://localhost:3001/docs
 npm run start:gateway           # http://localhost:3000/docs (toute l'API)
 ```

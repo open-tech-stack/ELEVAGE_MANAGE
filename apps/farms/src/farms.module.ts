@@ -1,0 +1,64 @@
+import { DynamicModule, MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { Clock, CorrelationMiddleware, HealthModule, IdGenerator, LoggingModule, SystemClock } from '@elevage/common';
+import { DiscoveryModule } from '@elevage/discovery';
+import { MessagingModule, OutboxStore, outboxProviders } from '@elevage/messaging';
+import { SecurityModule } from '@elevage/security';
+import { FARMS_CONFIG, FarmsConfig } from './config/farms.config';
+import { FarmsMapper } from './application/mappers';
+import { FarmAccess } from './application/services/farm-access.service';
+import { ListBatchesUseCase, ManageBatchUseCase, StartBatchUseCase } from './application/use-cases/batch.use-cases';
+import { CreateFarmUseCase, DeleteFarmUseCase, GetFarmContentProfileUseCase, GetFarmUseCase, ListMyFarmsUseCase, UpdateFarmUseCase } from './application/use-cases/farm.use-cases';
+import { AddMemberUseCase, ListMembersUseCase, RemoveMemberUseCase, UpdateMemberUseCase } from './application/use-cases/member.use-cases';
+import { AccountsPort, EntitlementsPort } from './domain/ports/peers';
+import { BatchRepository, FarmRepository, MemberRepository } from './domain/ports/repositories';
+import { HttpAccountsClient, HttpEntitlementsClient } from './infrastructure/clients/http-peers';
+import { PeerHttpClient } from './infrastructure/clients/peer-http.client';
+import { OutboxWriter } from './infrastructure/persistence/outbox-writer';
+import { PrismaBatchRepository } from './infrastructure/persistence/prisma-batch.repository';
+import { PrismaFarmRepository } from './infrastructure/persistence/prisma-farm.repository';
+import { PrismaMemberRepository } from './infrastructure/persistence/prisma-member.repository';
+import { PrismaOutboxStore } from './infrastructure/persistence/prisma-outbox.store';
+import { PrismaService } from './infrastructure/prisma/prisma.service';
+import { UuidV7Generator } from './infrastructure/uuid-v7.generator';
+import { BatchesController } from './presentation/controllers/batches.controller';
+import { FarmsController } from './presentation/controllers/farms.controller';
+import { MembersController } from './presentation/controllers/members.controller';
+
+const USE_CASES = [
+  CreateFarmUseCase, UpdateFarmUseCase, DeleteFarmUseCase, ListMyFarmsUseCase, GetFarmUseCase, GetFarmContentProfileUseCase,
+  AddMemberUseCase, UpdateMemberUseCase, RemoveMemberUseCase, ListMembersUseCase, StartBatchUseCase, ManageBatchUseCase, ListBatchesUseCase,
+];
+
+@Module({})
+export class FarmsModule implements NestModule {
+  static register(config: FarmsConfig): DynamicModule {
+    return {
+      module: FarmsModule,
+      imports: [
+        LoggingModule.forRoot('farms', config.LOG_LEVEL, config.NODE_ENV === 'development'),
+        SecurityModule.forRoot({ publicKeyBase64: config.JWT_PUBLIC_KEY }),
+        DiscoveryModule.forRoot({ driver: config.DISCOVERY_DRIVER, consulUrl: config.CONSUL_URL, self: config.SERVICE_PUBLIC_URL ? { name: 'farms', url: config.SERVICE_PUBLIC_URL } : undefined }),
+        MessagingModule.forRoot({ driver: config.EVENT_BUS_DRIVER, redisUrl: config.REDIS_URL }),
+        HealthModule.forRoot(),
+      ],
+      controllers: [FarmsController, MembersController, BatchesController],
+      providers: [
+        { provide: FARMS_CONFIG, useValue: config },
+        PrismaService,
+        { provide: Clock, useClass: SystemClock },
+        { provide: IdGenerator, useClass: UuidV7Generator },
+        { provide: FarmRepository, useClass: PrismaFarmRepository },
+        { provide: MemberRepository, useClass: PrismaMemberRepository },
+        { provide: BatchRepository, useClass: PrismaBatchRepository },
+        PeerHttpClient,
+        { provide: EntitlementsPort, useClass: HttpEntitlementsClient },
+        { provide: AccountsPort, useClass: HttpAccountsClient },
+        { provide: OutboxStore, useClass: PrismaOutboxStore },
+        ...outboxProviders({ intervalMs: config.OUTBOX_INTERVAL_MS }),
+        OutboxWriter, FarmsMapper, FarmAccess,
+        ...USE_CASES,
+      ],
+    };
+  }
+  configure(consumer: MiddlewareConsumer): void { consumer.apply(CorrelationMiddleware).forRoutes('*path'); }
+}

@@ -1,0 +1,114 @@
+// Service farms : fermes, équipe (avec rémunération), lots (schéma PostgreSQL « farms »).
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["farms"]
+}
+
+enum MemberRole {
+  SUPERVISOR
+  AGENT
+
+  @@schema("farms")
+}
+
+enum SalaryPeriod {
+  MONTHLY
+  WEEKLY
+  DAILY
+  PER_BATCH
+
+  @@schema("farms")
+}
+
+enum BatchStatus {
+  ACTIVE
+  CLOSED
+
+  @@schema("farms")
+}
+
+model Farm {
+  id        String   @id @db.Uuid
+  /// Propriétaire (compte du service auth) ; c'est lui qui porte l'abonnement.
+  ownerId   String   @db.Uuid
+  name      String
+  location  String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  members   Member[]
+  batches   Batch[]
+
+  @@index([ownerId])
+  @@map("farms")
+  @@schema("farms")
+}
+
+model Member {
+  id           String       @id @db.Uuid
+  farmId       String       @db.Uuid
+  farm         Farm         @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  /// Recopié de la ferme pour compter les limites de la formule sur l'ensemble des fermes du propriétaire.
+  ownerId      String       @db.Uuid
+  userId       String       @db.Uuid
+  name         String
+  phone        String
+  role         MemberRole
+  /// Périmètre : espèces et lots visibles ; vide = toute la ferme.
+  scopeSpecies Json         @default("[]")
+  scopeBatchIds Json        @default("[]")
+  /// Rémunération : visible uniquement du propriétaire.
+  salaryAmount Int
+  salaryPeriod SalaryPeriod
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@unique([farmId, userId])
+  @@index([ownerId, role])
+  @@index([userId])
+  @@map("members")
+  @@schema("farms")
+}
+
+model Batch {
+  id           String      @id @db.Uuid
+  farmId       String      @db.Uuid
+  farm         Farm        @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  ownerId      String      @db.Uuid
+  species      String
+  name         String
+  initialCount Int
+  startedOn    DateTime    @db.Date
+  status       BatchStatus @default(ACTIVE)
+  closedOn     DateTime?   @db.Date
+  notes        String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([farmId, status])
+  @@index([ownerId, status])
+  @@map("batches")
+  @@schema("farms")
+}
+
+model OutboxEvent {
+  id          String    @id @db.Uuid
+  type        String
+  payload     Json
+  attempts    Int       @default(0)
+  lastError   String?
+  lockedUntil DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+  @@schema("farms")
+}

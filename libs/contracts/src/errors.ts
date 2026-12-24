@@ -45,3 +45,17 @@ export const BillingErrorCode = {
   InvalidSubscriptionState: 'INVALID_SUBSCRIPTION_STATE',
   OwnerNotFound: 'OWNER_NOT_FOUND',
 } as const;
+
+export const FarmsErrorCode = {
+  FarmNotFound: 'FARM_NOT_FOUND',
+  LastFarm: 'LAST_FARM',
+  FarmHasActiveBatches: 'FARM_HAS_ACTIVE_BATCHES',
+  MemberNotFound: 'MEMBER_NOT_FOUND',
+  MemberAlreadyInFarm: 'MEMBER_ALREADY_IN_FARM',
+  OwnerCannotBeMember: 'OWNER_CANNOT_BE_MEMBER',
+  BatchNotFound: 'BATCH_NOT_FOUND',
+  BatchClosed: 'BATCH_CLOSED',
+  PlanLimitReached: 'PLAN_LIMIT_REACHED',
+  SubscriptionLocked: 'SUBSCRIPTION_LOCKED',
+  AccountServiceFailed: 'ACCOUNT_SERVICE_FAILED',
+} as const;

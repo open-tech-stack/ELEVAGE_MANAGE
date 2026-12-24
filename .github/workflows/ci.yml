@@ -16,6 +16,7 @@ jobs:
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=auth
       AUTH_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=auth
       BILLING_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=billing
+      FARMS_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=farms
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,6 +25,7 @@ jobs:
       - run: npm run prisma:generate
       - run: npm run prisma:migrate:auth
       - run: npm run prisma:migrate:billing
+      - run: npm run prisma:migrate:farms
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test

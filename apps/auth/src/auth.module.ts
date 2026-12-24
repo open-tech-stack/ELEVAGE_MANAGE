@@ -18,6 +18,7 @@ import { LoginUseCase } from './application/use-cases/login.use-case';
 import { LogoutUseCase } from './application/use-cases/logout.use-case';
 import { BlockUserUseCase, FlagUserUseCase, ResetCodeUseCase, UnblockUserUseCase } from './application/use-cases/moderate-user.use-cases';
 import { RefreshSessionUseCase } from './application/use-cases/refresh-session.use-case';
+import { ProvisionAccountUseCase } from './application/use-cases/provision-account.use-case';
 import { RegisterOwnerUseCase } from './application/use-cases/register-owner.use-case';
 import { LoginEventRepository } from './domain/ports/login-event.repository';
 import { AccessTokenIssuer, CodeDelivery, CodeGenerator, CodeHasher, RefreshTokenService } from './domain/ports/security.ports';
@@ -35,9 +36,10 @@ import { JwtAccessTokenIssuer } from './infrastructure/security/jwt-access-token
 import { OpaqueRefreshTokenService } from './infrastructure/security/refresh-token.service';
 import { UuidV7Generator } from './infrastructure/security/uuid-v7.generator';
 import { AuthController } from './presentation/controllers/auth.controller';
+import { InternalAccountsController } from './presentation/controllers/internal-accounts.controller';
 import { UsersAdminController } from './presentation/controllers/users-admin.controller';
 
-const USE_CASES = [RegisterOwnerUseCase, LoginUseCase, RefreshSessionUseCase, LogoutUseCase, GetUserUseCase, ListUsersUseCase, ChangeCodeUseCase, CreateOwnerUseCase, BlockUserUseCase, UnblockUserUseCase, FlagUserUseCase, ResetCodeUseCase];
+const USE_CASES = [RegisterOwnerUseCase, LoginUseCase, RefreshSessionUseCase, LogoutUseCase, GetUserUseCase, ListUsersUseCase, ChangeCodeUseCase, CreateOwnerUseCase, BlockUserUseCase, UnblockUserUseCase, FlagUserUseCase, ResetCodeUseCase, ProvisionAccountUseCase];
 
 @Module({})
 export class AuthModule implements NestModule {
@@ -47,13 +49,13 @@ export class AuthModule implements NestModule {
       module: AuthModule,
       imports: [
         LoggingModule.forRoot('auth', config.LOG_LEVEL, config.NODE_ENV === 'development'),
-        SecurityModule.forRoot({ publicKeyBase64: config.JWT_PUBLIC_KEY }),
+        SecurityModule.forRoot({ publicKeyBase64: config.JWT_PUBLIC_KEY, internalKey: config.INTERNAL_API_KEY }),
         JwtModule.register({}),
         DiscoveryModule.forRoot({ driver: config.DISCOVERY_DRIVER, consulUrl: config.CONSUL_URL, self: config.SERVICE_PUBLIC_URL ? { name: 'auth', url: config.SERVICE_PUBLIC_URL } : undefined }),
         MessagingModule.forRoot({ driver: config.EVENT_BUS_DRIVER, redisUrl: config.REDIS_URL }),
         HealthModule.forRoot(),
       ],
-      controllers: [AuthController, UsersAdminController],
+      controllers: [AuthController, UsersAdminController, InternalAccountsController],
       providers: [
         { provide: AUTH_CONFIG, useValue: config },
         { provide: LOGIN_POLICY, useValue: policy },
