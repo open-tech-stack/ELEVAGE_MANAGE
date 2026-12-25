@@ -20,6 +20,7 @@ jobs:
       AI_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=ai
       TASKS_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=tasks
       HEALTH_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=health
+      FINANCE_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=finance
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +33,7 @@ jobs:
       - run: npm run prisma:migrate:ai-gateway
       - run: npm run prisma:migrate:tasks
       - run: npm run prisma:migrate:health
+      - run: npm run prisma:migrate:finance
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test

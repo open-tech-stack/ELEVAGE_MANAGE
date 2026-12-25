@@ -1,0 +1,91 @@
+// Service finance : dépenses, ventes et paie de la ferme (schéma PostgreSQL « finance »). Montants en XOF, entiers.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["finance"]
+}
+
+model Expense {
+  id         String   @id @db.Uuid
+  farmId     String   @db.Uuid
+  ownerId    String   @db.Uuid
+  batchId    String?  @db.Uuid
+  category   String
+  label      String
+  amount     Int
+  spentOn    DateTime @db.Date
+  note       String?
+  recordedBy String   @db.Uuid
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([farmId, spentOn])
+  @@index([batchId])
+  @@map("expenses")
+  @@schema("finance")
+}
+
+model Sale {
+  id         String   @id @db.Uuid
+  farmId     String   @db.Uuid
+  ownerId    String   @db.Uuid
+  batchId    String?  @db.Uuid
+  kind       String
+  label      String
+  quantity   Int
+  unitPrice  Int
+  total      Int
+  buyerName  String?
+  soldOn     DateTime @db.Date
+  note       String?
+  recordedBy String   @db.Uuid
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([farmId, soldOn])
+  @@index([batchId])
+  @@map("sales")
+  @@schema("finance")
+}
+
+model Payroll {
+  id           String    @id @db.Uuid
+  farmId       String    @db.Uuid
+  ownerId      String    @db.Uuid
+  memberUserId String    @db.Uuid
+  memberName   String
+  /// Mois de travail payé, « AAAA-MM ».
+  month        String
+  amount       Int
+  status       String    @default("PENDING")
+  paidOn       DateTime? @db.Date
+  note         String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([farmId, memberUserId, month])
+  @@index([farmId, month])
+  @@index([farmId, status, paidOn])
+  @@map("payroll")
+  @@schema("finance")
+}
+
+model OutboxEvent {
+  id          String    @id @db.Uuid
+  type        String
+  payload     Json
+  attempts    Int       @default(0)
+  lastError   String?
+  lockedUntil DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+  @@schema("finance")
+}

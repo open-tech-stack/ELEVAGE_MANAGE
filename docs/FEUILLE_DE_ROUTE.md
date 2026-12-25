@@ -7,7 +7,7 @@
 | 3 | `farms` (prêt) | Fermes (CRUD, au moins une par propriétaire), équipe et périmètres, rémunérations, lots, événements d'élevage, stocks. Verrouille les fermes selon l'abonnement. | auth, billing |
 | 4 | `tasks` (socle prêt : tâches, assignation, répétition ; à venir : preuves, validation, protocoles) | Protocoles, tâches du jour, preuves, validation, reports. | farms |
 | 5a | `health` (prêt) | Incidents, pertes par lot (taux), soins et vaccins saisis par l'éleveur, délais d'attente, rappels, synthèse. Aucun conseil de médicament ni de dose. | farms |
-| 5b | `finance` | Notes de vente, dépenses, paie (rémunérations de l'équipe). | farms, health (délais d'attente avant vente) |
+| 5b | `finance` (prêt) | Dépenses, ventes avec avertissement de délai d'attente, paie à partir des rémunérations de l'équipe, bilan par lot. Propriétaire seulement. | farms, health, billing |
 | 6 | `content` | Guides, modèles d'élevage, vérification, pièces jointes, recommandation selon le contenu de la ferme. | farms |
 | 7 | `notifications` | Notifications, annonces, SMS (simulé puis réel), boîte d'envoi. | tous (événements) |
 | 8 | `ai-gateway` (prêt) | Assistant, quota, filtre médicament/dose, OpenRouter. | billing, farms |

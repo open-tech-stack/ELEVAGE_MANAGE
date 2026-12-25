@@ -7,3 +7,4 @@ export * from './billing';
 export * from './farms';
 export * from './tasks';
 export * from './health';
+export * from './finance';

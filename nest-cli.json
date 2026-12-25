@@ -116,6 +116,15 @@
       "compilerOptions": {
         "tsConfigPath": "tsconfig.build.json"
       }
+    },
+    "finance": {
+      "type": "application",
+      "root": "apps/finance",
+      "entryFile": "main",
+      "sourceRoot": "apps/finance/src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.build.json"
+      }
     }
   }
 }

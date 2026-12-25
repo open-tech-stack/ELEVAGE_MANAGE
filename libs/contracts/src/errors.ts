@@ -85,3 +85,15 @@ export const HealthErrorCode = {
   MortalityExceedsBatch: 'MORTALITY_EXCEEDS_BATCH',
   NotAllowed: 'HEALTH_NOT_ALLOWED',
 } as const;
+
+export const FinanceErrorCode = {
+  ExpenseNotFound: 'EXPENSE_NOT_FOUND',
+  SaleNotFound: 'SALE_NOT_FOUND',
+  PayrollNotFound: 'PAYROLL_NOT_FOUND',
+  PayrollAlreadyExists: 'PAYROLL_ALREADY_EXISTS',
+  PayrollNotPending: 'PAYROLL_NOT_PENDING',
+  MemberNotInFarm: 'MEMBER_NOT_IN_FARM',
+  BatchNotInFarm: 'BATCH_NOT_IN_FARM',
+  FeatureNotIncluded: 'FEATURE_NOT_INCLUDED',
+  NotAllowed: 'FINANCE_NOT_ALLOWED',
+} as const;
