@@ -1,6 +1,6 @@
 # Développement et petit serveur. Chaque service se lance, s'arrête et se relance seul :
 #   docker compose up -d postgres redis consul
-#   docker compose up -d auth billing farms gateway
+#   docker compose up -d auth billing farms ai-gateway gateway
 #   docker compose stop auth        # la passerelle répond 503 « service indisponible » pour auth, le reste continue
 name: elevage
 
@@ -83,6 +83,26 @@ services:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
       FARMS_DATABASE_URL: ${FARMS_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=farms}
     depends_on: { postgres: { condition: service_healthy }, consul: { condition: service_started }, redis: { condition: service_started } }
+
+  migrate-ai-gateway:
+    profiles: [tools]
+    build: { context: ., dockerfile: docker/Dockerfile, target: migrate, args: { APP: ai-gateway } }
+    env_file: [.env]
+    environment: { AI_DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/elevage?schema=ai" }
+    depends_on: { postgres: { condition: service_healthy } }
+
+  ai-gateway:
+    <<: *service
+    build: { context: ., dockerfile: docker/Dockerfile, args: { APP: ai-gateway } }
+    environment:
+      <<: *common-env
+      PORT: 3004
+      SERVICE_PUBLIC_URL: http://ai-gateway:3004
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
+      AI_DATABASE_URL: ${AI_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=ai}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      AI_MODELS: ${AI_MODELS:-openrouter/free}
+    depends_on: { postgres: { condition: service_healthy }, consul: { condition: service_started } }
 
   gateway:
     <<: *service

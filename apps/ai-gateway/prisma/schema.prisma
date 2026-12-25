@@ -1,0 +1,24 @@
+// Service ai-gateway : compteur mensuel de questions par propriétaire (schéma PostgreSQL « ai »).
+// Les questions et réponses ne sont pas conservées.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["ai"]
+}
+
+model AiUsage {
+  ownerId   String   @db.Uuid
+  /// Mois civil UTC, ex. « 2026-12 ».
+  period    String
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@id([ownerId, period])
+  @@map("ai_usage")
+  @@schema("ai")
+}

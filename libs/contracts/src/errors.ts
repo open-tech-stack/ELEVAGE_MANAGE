@@ -59,3 +59,10 @@ export const FarmsErrorCode = {
   SubscriptionLocked: 'SUBSCRIPTION_LOCKED',
   AccountServiceFailed: 'ACCOUNT_SERVICE_FAILED',
 } as const;
+
+export const AiErrorCode = {
+  QuotaReached: 'AI_QUOTA_REACHED',
+  FeatureNotIncluded: 'FEATURE_NOT_INCLUDED',
+  Unavailable: 'AI_UNAVAILABLE',
+  NotConfigured: 'AI_NOT_CONFIGURED',
+} as const;

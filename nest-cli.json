@@ -89,6 +89,15 @@
       "compilerOptions": {
         "tsConfigPath": "tsconfig.build.json"
       }
+    },
+    "ai-gateway": {
+      "type": "application",
+      "root": "apps/ai-gateway",
+      "entryFile": "main",
+      "sourceRoot": "apps/ai-gateway/src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.build.json"
+      }
     }
   }
 }

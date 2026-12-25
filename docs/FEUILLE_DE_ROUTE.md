@@ -9,7 +9,7 @@
 | 5 | `health`, `finance` | Incidents, traitements, délais d'attente ; notes de vente, dépenses, paie. | farms |
 | 6 | `content` | Guides, modèles d'élevage, vérification, pièces jointes, recommandation selon le contenu de la ferme. | farms |
 | 7 | `notifications` | Notifications, annonces, SMS (simulé puis réel), boîte d'envoi. | tous (événements) |
-| 8 | `ai-gateway` | Assistant, quota, filtre médicament/dose, OpenRouter. | billing, farms |
+| 8 | `ai-gateway` (prêt) | Assistant, quota, filtre médicament/dose, OpenRouter. | billing, farms |
 | 9 | `analytics` | Usage, progression, automatisations, audit plateforme. | tous (événements) |
 
 Chaque étape livre : service, migrations, Swagger, tests de bout en bout, ligne dans la passerelle, branchement du frontend écran par écran (la fausse API du frontend est remplacée route par route).

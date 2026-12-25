@@ -8,12 +8,12 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "npm run build:auth && npm run build:billing && npm run build:farms && npm run build:gateway",
+    "build": "npm run build:auth && npm run build:billing && npm run build:farms && npm run build:ai-gateway && npm run build:gateway",
     "build:auth": "nest build auth",
     "build:gateway": "nest build gateway",
     "start:auth": "nest start auth --watch",
     "start:gateway": "nest start gateway --watch",
-    "prisma:generate": "prisma generate --config apps/auth/prisma.config.ts && prisma generate --config apps/billing/prisma.config.ts && prisma generate --config apps/farms/prisma.config.ts",
+    "prisma:generate": "prisma generate --config apps/auth/prisma.config.ts && prisma generate --config apps/billing/prisma.config.ts && prisma generate --config apps/farms/prisma.config.ts && prisma generate --config apps/ai-gateway/prisma.config.ts",
     "prisma:migrate:auth": "prisma migrate deploy --config apps/auth/prisma.config.ts",
     "prisma:migrate:dev:auth": "prisma migrate dev --config apps/auth/prisma.config.ts",
     "keys:generate": "node scripts/generate-keys.mjs",
@@ -25,11 +25,14 @@
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "build:billing": "nest build billing",
     "build:farms": "nest build farms",
+    "build:ai-gateway": "nest build ai-gateway",
+    "start:ai-gateway": "nest start ai-gateway --watch",
+    "prisma:migrate:ai-gateway": "prisma migrate deploy --config apps/ai-gateway/prisma.config.ts",
     "start:farms": "nest start farms --watch",
     "prisma:migrate:farms": "prisma migrate deploy --config apps/farms/prisma.config.ts",
     "start:billing": "nest start billing --watch",
     "prisma:migrate:billing": "prisma migrate deploy --config apps/billing/prisma.config.ts",
-    "prisma:migrate": "npm run prisma:migrate:auth && npm run prisma:migrate:billing && npm run prisma:migrate:farms"
+    "prisma:migrate": "npm run prisma:migrate:auth && npm run prisma:migrate:billing && npm run prisma:migrate:farms && npm run prisma:migrate:ai-gateway"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.6",

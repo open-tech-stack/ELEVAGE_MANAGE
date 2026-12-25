@@ -17,6 +17,7 @@ jobs:
       AUTH_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=auth
       BILLING_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=billing
       FARMS_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=farms
+      AI_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=ai
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +27,7 @@ jobs:
       - run: npm run prisma:migrate:auth
       - run: npm run prisma:migrate:billing
       - run: npm run prisma:migrate:farms
+      - run: npm run prisma:migrate:ai-gateway
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test

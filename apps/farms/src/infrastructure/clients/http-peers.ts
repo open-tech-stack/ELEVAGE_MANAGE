@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ServiceUnavailableError, ValidationError } from '@elevage/common';
 import { Entitlements, ErrorCode, ServiceName } from '@elevage/contracts';
 import { AccountsPort, EntitlementsPort, ProvisionedAccount } from '../../domain/ports/peers';
-import { PeerHttpClient } from './peer-http.client';
+import { PeerHttpClient } from '@elevage/discovery';
 
 @Injectable()
 export class HttpEntitlementsClient extends EntitlementsPort {
@@ -18,7 +18,7 @@ export class HttpEntitlementsClient extends EntitlementsPort {
 export class HttpAccountsClient extends AccountsPort {
   constructor(private readonly http: PeerHttpClient) { super(); }
   async provision(input: { name: string; phone: string; createdBy: string }): Promise<ProvisionedAccount> {
-    const r = await this.http.call<ProvisionedAccount & { message?: string }>(ServiceName.Auth, 'POST', '/internal/accounts', input);
+    const r = await this.http.call<ProvisionedAccount & { message?: string }>(ServiceName.Auth, 'POST', '/internal/accounts', { body: input });
     if (r.status === 200) return r.body;
     // Erreur de saisie (numéro invalide…) : on la renvoie telle quelle au propriétaire.
     if (r.status === 400) throw new ValidationError(r.body?.message ?? 'Numéro de téléphone invalide', ErrorCode.InvalidPhone);

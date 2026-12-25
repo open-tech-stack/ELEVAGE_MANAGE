@@ -1,6 +1,6 @@
 import { DynamicModule, MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { Clock, CorrelationMiddleware, HealthModule, IdGenerator, LoggingModule, SystemClock } from '@elevage/common';
-import { DiscoveryModule } from '@elevage/discovery';
+import { DiscoveryModule, PEER_OPTIONS, PeerHttpClient } from '@elevage/discovery';
 import { MessagingModule, OutboxStore, outboxProviders } from '@elevage/messaging';
 import { SecurityModule } from '@elevage/security';
 import { FARMS_CONFIG, FarmsConfig } from './config/farms.config';
@@ -12,7 +12,6 @@ import { AddMemberUseCase, ListMembersUseCase, RemoveMemberUseCase, UpdateMember
 import { AccountsPort, EntitlementsPort } from './domain/ports/peers';
 import { BatchRepository, FarmRepository, MemberRepository } from './domain/ports/repositories';
 import { HttpAccountsClient, HttpEntitlementsClient } from './infrastructure/clients/http-peers';
-import { PeerHttpClient } from './infrastructure/clients/peer-http.client';
 import { OutboxWriter } from './infrastructure/persistence/outbox-writer';
 import { PrismaBatchRepository } from './infrastructure/persistence/prisma-batch.repository';
 import { PrismaFarmRepository } from './infrastructure/persistence/prisma-farm.repository';
@@ -50,6 +49,7 @@ export class FarmsModule implements NestModule {
         { provide: FarmRepository, useClass: PrismaFarmRepository },
         { provide: MemberRepository, useClass: PrismaMemberRepository },
         { provide: BatchRepository, useClass: PrismaBatchRepository },
+        { provide: PEER_OPTIONS, useValue: { internalKey: config.INTERNAL_API_KEY, timeoutMs: config.PEER_TIMEOUT_MS } },
         PeerHttpClient,
         { provide: EntitlementsPort, useClass: HttpEntitlementsClient },
         { provide: AccountsPort, useClass: HttpAccountsClient },
