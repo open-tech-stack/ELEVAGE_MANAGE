@@ -6,3 +6,4 @@ export * from './events';
 export * from './billing';
 export * from './farms';
 export * from './tasks';
+export * from './health';

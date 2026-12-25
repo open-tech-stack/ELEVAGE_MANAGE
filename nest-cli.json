@@ -107,6 +107,15 @@
       "compilerOptions": {
         "tsConfigPath": "tsconfig.build.json"
       }
+    },
+    "health": {
+      "type": "application",
+      "root": "apps/health",
+      "entryFile": "main",
+      "sourceRoot": "apps/health/src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.build.json"
+      }
     }
   }
 }

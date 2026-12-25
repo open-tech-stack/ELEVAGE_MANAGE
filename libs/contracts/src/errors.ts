@@ -74,3 +74,14 @@ export const TasksErrorCode = {
   BatchNotInFarm: 'BATCH_NOT_IN_FARM',
   NotAllowed: 'TASK_NOT_ALLOWED',
 } as const;
+
+export const HealthErrorCode = {
+  IncidentNotFound: 'INCIDENT_NOT_FOUND',
+  IncidentNotOpen: 'INCIDENT_NOT_OPEN',
+  MortalityNotFound: 'MORTALITY_NOT_FOUND',
+  CareNotFound: 'CARE_NOT_FOUND',
+  BatchNotInFarm: 'BATCH_NOT_IN_FARM',
+  BatchClosed: 'BATCH_CLOSED',
+  MortalityExceedsBatch: 'MORTALITY_EXCEEDS_BATCH',
+  NotAllowed: 'HEALTH_NOT_ALLOWED',
+} as const;

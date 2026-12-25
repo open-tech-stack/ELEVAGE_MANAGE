@@ -1,6 +1,6 @@
 # Développement et petit serveur. Chaque service se lance, s'arrête et se relance seul :
 #   docker compose up -d postgres redis consul
-#   docker compose up -d auth billing farms ai-gateway tasks gateway
+#   docker compose up -d auth billing farms ai-gateway tasks health gateway
 #   docker compose stop auth        # la passerelle répond 503 « service indisponible » pour auth, le reste continue
 name: elevage
 
@@ -120,6 +120,24 @@ services:
       SERVICE_PUBLIC_URL: http://tasks:3005
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
       TASKS_DATABASE_URL: ${TASKS_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=tasks}
+    depends_on: { postgres: { condition: service_healthy }, consul: { condition: service_started }, redis: { condition: service_started } }
+
+  migrate-health:
+    profiles: [tools]
+    build: { context: ., dockerfile: docker/Dockerfile, target: migrate, args: { APP: health } }
+    env_file: [.env]
+    environment: { HEALTH_DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/elevage?schema=health" }
+    depends_on: { postgres: { condition: service_healthy } }
+
+  health:
+    <<: *service
+    build: { context: ., dockerfile: docker/Dockerfile, args: { APP: health } }
+    environment:
+      <<: *common-env
+      PORT: 3006
+      SERVICE_PUBLIC_URL: http://health:3006
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
+      HEALTH_DATABASE_URL: ${HEALTH_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=health}
     depends_on: { postgres: { condition: service_healthy }, consul: { condition: service_started }, redis: { condition: service_started } }
 
   gateway:

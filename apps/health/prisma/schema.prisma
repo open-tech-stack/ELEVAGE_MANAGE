@@ -1,0 +1,98 @@
+// Service health : incidents, mortalité et soins enregistrés par l'éleveur (schéma PostgreSQL « health »).
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["health"]
+}
+
+model Incident {
+  id             String    @id @db.Uuid
+  farmId         String    @db.Uuid
+  /// Propriétaire de la ferme : porte l'abonnement qui autorise l'écriture.
+  ownerId        String    @db.Uuid
+  batchId        String?   @db.Uuid
+  category       String
+  severity       String
+  status         String    @default("OPEN")
+  title          String
+  description    String?
+  affectedCount  Int?
+  observedOn     DateTime  @db.Date
+  reportedBy     String    @db.Uuid
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  resolvedOn     DateTime? @db.Date
+  resolvedBy     String?   @db.Uuid
+  resolutionNote String?
+
+  @@index([farmId, status, observedOn])
+  @@index([batchId])
+  @@map("incidents")
+  @@schema("health")
+}
+
+model Mortality {
+  id         String   @id @db.Uuid
+  farmId     String   @db.Uuid
+  ownerId    String   @db.Uuid
+  batchId    String   @db.Uuid
+  count      Int
+  cause      String
+  occurredOn DateTime @db.Date
+  note       String?
+  incidentId String?  @db.Uuid
+  recordedBy String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  @@index([farmId, occurredOn])
+  @@index([batchId])
+  @@map("mortalities")
+  @@schema("health")
+}
+
+model Care {
+  id              String   @id @db.Uuid
+  farmId          String   @db.Uuid
+  ownerId         String   @db.Uuid
+  batchId         String?  @db.Uuid
+  incidentId      String?  @db.Uuid
+  kind            String
+  productName     String
+  administeredOn  DateTime @db.Date
+  /// Délai d'attente indiqué par l'étiquette ou le vétérinaire, saisi par l'éleveur.
+  withdrawalDays  Int?
+  withdrawalEndsOn DateTime? @db.Date
+  /// Prochain rappel (vaccin) ; ouvert tant qu'un soin plus récent du même produit n'a pas été enregistré.
+  nextDueOn       DateTime? @db.Date
+  followUpOpen    Boolean  @default(false)
+  note            String?
+  recordedBy      String   @db.Uuid
+  createdAt       DateTime @default(now())
+
+  @@index([farmId, administeredOn])
+  @@index([farmId, withdrawalEndsOn])
+  @@index([farmId, followUpOpen, nextDueOn])
+  @@index([batchId])
+  @@map("care")
+  @@schema("health")
+}
+
+model OutboxEvent {
+  id          String    @id @db.Uuid
+  type        String
+  payload     Json
+  attempts    Int       @default(0)
+  lastError   String?
+  lockedUntil DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+  @@schema("health")
+}
