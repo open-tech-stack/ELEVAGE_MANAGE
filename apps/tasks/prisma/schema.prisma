@@ -1,0 +1,56 @@
+// Service tasks : tâches de la ferme, assignées à l'équipe (schéma PostgreSQL « tasks »).
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["tasks"]
+}
+
+model Task {
+  id             String    @id @db.Uuid
+  farmId         String    @db.Uuid
+  /// Propriétaire de la ferme : porte l'abonnement qui autorise l'écriture.
+  ownerId        String    @db.Uuid
+  batchId        String?   @db.Uuid
+  title          String
+  description    String?
+  category       String
+  priority       String
+  status         String    @default("TODO")
+  assigneeId     String?   @db.Uuid
+  assigneeName   String?
+  dueAt          DateTime
+  recurrence     String    @default("NONE")
+  /// Relie les occurrences d'une tâche répétée.
+  seriesId       String?   @db.Uuid
+  createdBy      String    @db.Uuid
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  completedAt    DateTime?
+  completedBy    String?   @db.Uuid
+  completionNote String?
+
+  @@index([farmId, status, dueAt])
+  @@index([assigneeId, status, dueAt])
+  @@map("tasks")
+  @@schema("tasks")
+}
+
+model OutboxEvent {
+  id          String    @id @db.Uuid
+  type        String
+  payload     Json
+  attempts    Int       @default(0)
+  lastError   String?
+  lockedUntil DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+  @@schema("tasks")
+}

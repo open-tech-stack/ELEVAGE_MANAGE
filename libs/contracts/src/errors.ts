@@ -66,3 +66,11 @@ export const AiErrorCode = {
   Unavailable: 'AI_UNAVAILABLE',
   NotConfigured: 'AI_NOT_CONFIGURED',
 } as const;
+
+export const TasksErrorCode = {
+  TaskNotFound: 'TASK_NOT_FOUND',
+  TaskNotOpen: 'TASK_NOT_OPEN',
+  AssigneeNotInFarm: 'ASSIGNEE_NOT_IN_FARM',
+  BatchNotInFarm: 'BATCH_NOT_IN_FARM',
+  NotAllowed: 'TASK_NOT_ALLOWED',
+} as const;

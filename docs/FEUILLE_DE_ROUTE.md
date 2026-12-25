@@ -5,7 +5,7 @@
 | 1 | `gateway`, `auth` | **Fait.** Comptes, sessions, blocage, console, routage, documentation. | |
 | 2 | `billing` (prêt) | Formules, abonnement **du propriétaire**, déclaration de paiement Orange Money, vérification par Open Numeric, activation, prolongation, suspension, résiliation, limites, événement `SubscriptionChanged`. | auth |
 | 3 | `farms` (prêt) | Fermes (CRUD, au moins une par propriétaire), équipe et périmètres, rémunérations, lots, événements d'élevage, stocks. Verrouille les fermes selon l'abonnement. | auth, billing |
-| 4 | `tasks` | Protocoles, tâches du jour, preuves, validation, reports. | farms |
+| 4 | `tasks` (socle prêt : tâches, assignation, répétition ; à venir : preuves, validation, protocoles) | Protocoles, tâches du jour, preuves, validation, reports. | farms |
 | 5 | `health`, `finance` | Incidents, traitements, délais d'attente ; notes de vente, dépenses, paie. | farms |
 | 6 | `content` | Guides, modèles d'élevage, vérification, pièces jointes, recommandation selon le contenu de la ferme. | farms |
 | 7 | `notifications` | Notifications, annonces, SMS (simulé puis réel), boîte d'envoi. | tous (événements) |

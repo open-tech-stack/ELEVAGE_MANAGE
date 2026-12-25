@@ -29,6 +29,7 @@ export const DEFAULT_ROUTES: RouteRule[] = [
     rateLimits: [{ method: 'POST', path: 'payments/declarations', limit: 10, windowSeconds: 60 }],
   },
   { prefixes: ['farms'], service: ServiceName.Farms, public: [], rateLimits: [] },
+  { prefixes: ['tasks'], service: ServiceName.Tasks, public: [], rateLimits: [] },
   { prefixes: ['ai'], service: ServiceName.AiGateway, public: [], rateLimits: [{ method: 'POST', path: 'ai/chat', limit: 20, windowSeconds: 60 }] },
 ];
 
