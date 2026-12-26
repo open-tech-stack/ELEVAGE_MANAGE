@@ -9,7 +9,7 @@
 | 5a | `health` (prêt) | Incidents, pertes par lot (taux), soins et vaccins saisis par l'éleveur, délais d'attente, rappels, synthèse. Aucun conseil de médicament ni de dose. | farms |
 | 5b | `finance` (prêt) | Dépenses, ventes avec avertissement de délai d'attente, paie à partir des rémunérations de l'équipe, bilan par lot. Propriétaire seulement. | farms, health, billing |
 | 6 | `content` (prêt) | Guides, statuts de vérification (vétérinaire ou norme), liens joints, recommandation selon les espèces et l'âge des lots. À venir : modèles d'élevage. | farms |
-| 7 | `notifications` | Notifications, annonces, SMS (simulé puis réel), boîte d'envoi. | tous (événements) |
+| 7 | `notifications` (prêt) | Boîte de réception, annonces, préférences, SMS simulés (boîte d'envoi) déclenchés par paiement, abonnement, tâche assignée, incident grave, ajout à une ferme. À venir : rappels de tâches en retard et de vaccins, vrai fournisseur SMS. | tous (événements), auth |
 | 8 | `ai-gateway` (prêt) | Assistant, quota, filtre médicament/dose, OpenRouter. | billing, farms |
 | 9 | `analytics` | Usage, progression, automatisations, audit plateforme. | tous (événements) |
 

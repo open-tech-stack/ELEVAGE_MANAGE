@@ -30,3 +30,15 @@ export class ProvisionAccountUseCase {
     return { userId: user.id, name: user.snapshot.name, phone, created: true, code };
   }
 }
+
+export interface AccountContact { userId: string; name: string; phone: string; active: boolean }
+
+/** Coordonnées d'un compte pour les autres services (notifications). Jamais de code ni de secret. */
+@Injectable()
+export class GetAccountContactUseCase {
+  constructor(private readonly users: UserRepository) {}
+  async execute(userId: string): Promise<AccountContact | null> {
+    const u = await this.users.findById(userId);
+    return u ? { userId: u.id, name: u.snapshot.name, phone: u.snapshot.phone, active: u.snapshot.status === 'ACTIVE' } : null;
+  }
+}

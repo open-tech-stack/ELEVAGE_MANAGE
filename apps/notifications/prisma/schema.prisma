@@ -1,0 +1,82 @@
+// Service notifications : boîte de réception, annonces, SMS (simulés) et préférences (schéma PostgreSQL « notifications »).
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["notifications"]
+}
+
+model Notification {
+  id        String    @id @db.Uuid
+  userId    String    @db.Uuid
+  kind      String
+  title     String
+  body      String
+  data      Json      @default("{}")
+  /// « identifiant de l'événement : destinataire » : un événement livré deux fois ne crée qu'une notification.
+  dedupeKey String    @unique
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+  @@schema("notifications")
+}
+
+model Announcement {
+  id        String    @id @db.Uuid
+  title     String
+  body      String
+  level     String
+  startsAt  DateTime
+  endsAt    DateTime?
+  createdBy String    @db.Uuid
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([startsAt, endsAt])
+  @@map("announcements")
+  @@schema("notifications")
+}
+
+model AnnouncementRead {
+  announcementId String   @db.Uuid
+  userId         String   @db.Uuid
+  readAt         DateTime @default(now())
+
+  @@id([announcementId, userId])
+  @@map("announcement_reads")
+  @@schema("notifications")
+}
+
+model SmsMessage {
+  id        String    @id @db.Uuid
+  userId    String    @db.Uuid
+  phone     String?
+  text      String
+  kind      String
+  status    String
+  provider  String
+  error     String?
+  dedupeKey String    @unique
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@map("sms_messages")
+  @@schema("notifications")
+}
+
+model Preference {
+  userId     String   @id @db.Uuid
+  smsEnabled Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+
+  @@map("preferences")
+  @@schema("notifications")
+}

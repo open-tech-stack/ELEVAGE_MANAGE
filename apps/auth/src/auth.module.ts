@@ -18,7 +18,7 @@ import { LoginUseCase } from './application/use-cases/login.use-case';
 import { LogoutUseCase } from './application/use-cases/logout.use-case';
 import { BlockUserUseCase, FlagUserUseCase, ResetCodeUseCase, UnblockUserUseCase } from './application/use-cases/moderate-user.use-cases';
 import { RefreshSessionUseCase } from './application/use-cases/refresh-session.use-case';
-import { ProvisionAccountUseCase } from './application/use-cases/provision-account.use-case';
+import { GetAccountContactUseCase, ProvisionAccountUseCase } from './application/use-cases/provision-account.use-case';
 import { RegisterOwnerUseCase } from './application/use-cases/register-owner.use-case';
 import { LoginEventRepository } from './domain/ports/login-event.repository';
 import { AccessTokenIssuer, CodeDelivery, CodeGenerator, CodeHasher, RefreshTokenService } from './domain/ports/security.ports';
@@ -39,7 +39,7 @@ import { AuthController } from './presentation/controllers/auth.controller';
 import { InternalAccountsController } from './presentation/controllers/internal-accounts.controller';
 import { UsersAdminController } from './presentation/controllers/users-admin.controller';
 
-const USE_CASES = [RegisterOwnerUseCase, LoginUseCase, RefreshSessionUseCase, LogoutUseCase, GetUserUseCase, ListUsersUseCase, ChangeCodeUseCase, CreateOwnerUseCase, BlockUserUseCase, UnblockUserUseCase, FlagUserUseCase, ResetCodeUseCase, ProvisionAccountUseCase];
+const USE_CASES = [RegisterOwnerUseCase, LoginUseCase, RefreshSessionUseCase, LogoutUseCase, GetUserUseCase, ListUsersUseCase, ChangeCodeUseCase, CreateOwnerUseCase, BlockUserUseCase, UnblockUserUseCase, FlagUserUseCase, ResetCodeUseCase, ProvisionAccountUseCase, GetAccountContactUseCase];
 
 @Module({})
 export class AuthModule implements NestModule {

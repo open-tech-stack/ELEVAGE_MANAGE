@@ -1,0 +1,38 @@
+import { BillingEvents, FarmEvents, HealthEvents, NotificationKind, TaskEvents, type DomainEvent } from '@elevage/contracts';
+import type { NotificationDraft } from './notification.entity';
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const day = (iso: string): string => iso.slice(0, 10);
+
+/**
+ * Transforme un événement du système en messages pour les personnes concernées.
+ * Pur et sans accès à la base : facile à tester et à étendre (un événement de plus = un `case`).
+ * Aucun montant ni donnée de paie n'est repris dans les messages.
+ */
+export function draftsFor(event: DomainEvent): NotificationDraft[] {
+  const p = event.payload as Record<string, unknown>;
+  switch (event.type) {
+    case BillingEvents.PaymentVerified:
+      return p.ownerId ? [{ userId: str(p.ownerId), kind: NotificationKind.PaymentVerified, title: 'Paiement confirmé', body: 'Votre paiement a été vérifié : votre abonnement est actif.', data: { paymentId: p.paymentId, planId: p.planId }, sms: 'Élevage Manager : paiement confirmé, votre abonnement est actif.' }] : [];
+    case BillingEvents.PaymentRejected:
+      return p.ownerId ? [{ userId: str(p.ownerId), kind: NotificationKind.PaymentRejected, title: 'Paiement non confirmé', body: `Votre déclaration n\u2019a pas pu être confirmée : ${str(p.reason) || 'motif non précisé'}. Vous pouvez la corriger.`, data: { paymentId: p.paymentId }, sms: 'Élevage Manager : votre paiement n\u2019a pas pu être confirmé. Ouvrez l\u2019application pour corriger votre déclaration.' }] : [];
+    case BillingEvents.SubscriptionExpiring: {
+      const days = Number(p.daysLeft); const when = Number.isFinite(days) ? `dans ${days} jour${days > 1 ? 's' : ''}` : 'bientôt';
+      return p.ownerId ? [{ userId: str(p.ownerId), kind: NotificationKind.SubscriptionExpiring, title: 'Abonnement bientôt expiré', body: `Votre abonnement expire ${when} (${day(str(p.endsAt))}). Renouvelez-le pour garder l\u2019accès complet.`, data: { endsAt: p.endsAt, daysLeft: p.daysLeft }, sms: `Élevage Manager : votre abonnement expire ${when}. Renouvelez-le pour garder l\u2019accès complet.` }] : [];
+    }
+    case BillingEvents.SubscriptionExpired:
+      return p.ownerId ? [{ userId: str(p.ownerId), kind: NotificationKind.SubscriptionExpired, title: 'Abonnement expiré', body: 'Votre abonnement a expiré : vos fermes sont en lecture seule. Renouvelez-le pour reprendre la saisie.', data: { endsAt: p.endsAt }, sms: 'Élevage Manager : votre abonnement a expiré, vos fermes sont en lecture seule. Renouvelez-le pour reprendre.' }] : [];
+    case TaskEvents.Assigned:
+      return p.assigneeId && p.assigneeId !== event.actorId ? [{ userId: str(p.assigneeId), kind: NotificationKind.TaskAssigned, title: 'Nouvelle tâche', body: `${str(p.title)} : à faire avant le ${day(str(p.dueAt))}.`, data: { taskId: p.taskId, farmId: p.farmId } }] : [];
+    case HealthEvents.IncidentReported:
+      return p.severity === 'HIGH' && p.ownerId && p.ownerId !== event.actorId ? [{ userId: str(p.ownerId), kind: NotificationKind.IncidentHigh, title: 'Incident grave signalé', body: 'Un incident de gravité élevée a été signalé dans votre ferme. Consultez le carnet de santé.', data: { incidentId: p.incidentId, farmId: p.farmId, batchId: p.batchId } }] : [];
+    case FarmEvents.MemberAdded:
+      return p.userId ? [{ userId: str(p.userId), kind: NotificationKind.AddedToFarm, title: 'Vous avez rejoint une ferme', body: 'Vous avez été ajouté à une ferme. Ouvrez l\u2019application pour voir vos tâches.', data: { farmId: p.farmId, role: p.role } }] : [];
+    default:
+      return [];
+  }
+}
+
+export const HANDLED_EVENTS: readonly string[] = [
+  BillingEvents.PaymentVerified, BillingEvents.PaymentRejected, BillingEvents.SubscriptionExpiring, BillingEvents.SubscriptionExpired, TaskEvents.Assigned, HealthEvents.IncidentReported, FarmEvents.MemberAdded,
+];

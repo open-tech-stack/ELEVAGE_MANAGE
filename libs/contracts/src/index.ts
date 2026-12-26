@@ -9,3 +9,4 @@ export * from './tasks';
 export * from './health';
 export * from './finance';
 export * from './content';
+export * from './notifications';

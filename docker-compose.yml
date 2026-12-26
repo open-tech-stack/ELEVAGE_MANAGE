@@ -1,6 +1,6 @@
 # Développement et petit serveur. Chaque service se lance, s'arrête et se relance seul :
 #   docker compose up -d postgres redis consul
-#   docker compose up -d auth billing farms ai-gateway tasks health finance content gateway
+#   docker compose up -d auth billing farms ai-gateway tasks health finance content notifications gateway
 #   docker compose stop auth        # la passerelle répond 503 « service indisponible » pour auth, le reste continue
 name: elevage
 
@@ -175,6 +175,24 @@ services:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
       CONTENT_DATABASE_URL: ${CONTENT_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=content}
     depends_on: { postgres: { condition: service_contenty }, consul: { condition: service_started }, redis: { condition: service_started } }
+
+  migrate-notifications:
+    profiles: [tools]
+    build: { context: ., dockerfile: docker/Dockerfile, target: migrate, args: { APP: notifications } }
+    env_file: [.env]
+    environment: { NOTIFICATIONS_DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/elevage?schema=notifications" }
+    depends_on: { postgres: { condition: service_notificationsy } }
+
+  notifications:
+    <<: *service
+    build: { context: ., dockerfile: docker/Dockerfile, args: { APP: notifications } }
+    environment:
+      <<: *common-env
+      PORT: 3009
+      SERVICE_PUBLIC_URL: http://notifications:3009
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
+      NOTIFICATIONS_DATABASE_URL: ${NOTIFICATIONS_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=notifications}
+    depends_on: { postgres: { condition: service_notificationsy }, consul: { condition: service_started }, redis: { condition: service_started } }
 
   gateway:
     <<: *service

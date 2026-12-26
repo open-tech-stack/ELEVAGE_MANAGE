@@ -220,5 +220,15 @@ describe('Service auth (bout en bout, vraie base PostgreSQL)', () => {
     it('refuse un numéro invalide', async () => {
       expect((await provision({ name: 'Issa', phone: '12', createdBy: owner }).expect(400)).body.code).toBe('INVALID_PHONE');
     });
+
+    it('donne les coordonnées d\u2019un compte aux services, sans code ni secret', async () => {
+      const created = await provision({ name: 'Awa Traoré', phone: '70555444', createdBy: owner }).expect(200);
+      const url = `${V}/internal/accounts/${created.body.userId}`;
+      await api(app).get(url).expect(403);
+      await api(app).get(url).set('Authorization', `Bearer ${await adminToken()}`).expect(403);
+      const r = await api(app).get(url).set('x-internal-key', KEY).expect(200);
+      expect(r.body).toEqual({ userId: created.body.userId, name: 'Awa Traoré', phone: '+22670555444', active: true });
+      await api(app).get(`${V}/internal/accounts/0192f3a0-0000-7000-8000-0000000000ff`).set('x-internal-key', KEY).expect(404);
+    });
   });
 });

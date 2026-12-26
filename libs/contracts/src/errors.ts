@@ -102,3 +102,8 @@ export const ContentErrorCode = {
   GuideNotFound: 'GUIDE_NOT_FOUND',
   VerificationEvidenceRequired: 'VERIFICATION_EVIDENCE_REQUIRED',
 } as const;
+
+export const NotificationsErrorCode = {
+  NotificationNotFound: 'NOTIFICATION_NOT_FOUND',
+  AnnouncementNotFound: 'ANNOUNCEMENT_NOT_FOUND',
+} as const;
