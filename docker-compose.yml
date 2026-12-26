@@ -1,6 +1,6 @@
 # Développement et petit serveur. Chaque service se lance, s'arrête et se relance seul :
 #   docker compose up -d postgres redis consul
-#   docker compose up -d auth billing farms ai-gateway tasks health finance gateway
+#   docker compose up -d auth billing farms ai-gateway tasks health finance content gateway
 #   docker compose stop auth        # la passerelle répond 503 « service indisponible » pour auth, le reste continue
 name: elevage
 
@@ -157,6 +157,24 @@ services:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
       FINANCE_DATABASE_URL: ${FINANCE_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=finance}
     depends_on: { postgres: { condition: service_financey }, consul: { condition: service_started }, redis: { condition: service_started } }
+
+  migrate-content:
+    profiles: [tools]
+    build: { context: ., dockerfile: docker/Dockerfile, target: migrate, args: { APP: content } }
+    env_file: [.env]
+    environment: { CONTENT_DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/elevage?schema=content" }
+    depends_on: { postgres: { condition: service_contenty } }
+
+  content:
+    <<: *service
+    build: { context: ., dockerfile: docker/Dockerfile, args: { APP: content } }
+    environment:
+      <<: *common-env
+      PORT: 3008
+      SERVICE_PUBLIC_URL: http://content:3008
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
+      CONTENT_DATABASE_URL: ${CONTENT_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=content}
+    depends_on: { postgres: { condition: service_contenty }, consul: { condition: service_started }, redis: { condition: service_started } }
 
   gateway:
     <<: *service

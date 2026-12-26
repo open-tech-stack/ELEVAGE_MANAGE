@@ -125,6 +125,15 @@
       "compilerOptions": {
         "tsConfigPath": "tsconfig.build.json"
       }
+    },
+    "content": {
+      "type": "application",
+      "root": "apps/content",
+      "entryFile": "main",
+      "sourceRoot": "apps/content/src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.build.json"
+      }
     }
   }
 }

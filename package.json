@@ -8,12 +8,12 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "npm run build:auth && npm run build:billing && npm run build:farms && npm run build:ai-gateway && npm run build:tasks && npm run build:health && npm run build:finance && npm run build:gateway",
+    "build": "npm run build:auth && npm run build:billing && npm run build:farms && npm run build:ai-gateway && npm run build:tasks && npm run build:health && npm run build:finance && npm run build:content && npm run build:gateway",
     "build:auth": "nest build auth",
     "build:gateway": "nest build gateway",
     "start:auth": "nest start auth --watch",
     "start:gateway": "nest start gateway --watch",
-    "prisma:generate": "prisma generate --config apps/auth/prisma.config.ts && prisma generate --config apps/billing/prisma.config.ts && prisma generate --config apps/farms/prisma.config.ts && prisma generate --config apps/ai-gateway/prisma.config.ts && prisma generate --config apps/tasks/prisma.config.ts && prisma generate --config apps/health/prisma.config.ts && prisma generate --config apps/finance/prisma.config.ts",
+    "prisma:generate": "prisma generate --config apps/auth/prisma.config.ts && prisma generate --config apps/billing/prisma.config.ts && prisma generate --config apps/farms/prisma.config.ts && prisma generate --config apps/ai-gateway/prisma.config.ts && prisma generate --config apps/tasks/prisma.config.ts && prisma generate --config apps/health/prisma.config.ts && prisma generate --config apps/finance/prisma.config.ts && prisma generate --config apps/content/prisma.config.ts",
     "prisma:migrate:auth": "prisma migrate deploy --config apps/auth/prisma.config.ts",
     "prisma:migrate:dev:auth": "prisma migrate dev --config apps/auth/prisma.config.ts",
     "keys:generate": "node scripts/generate-keys.mjs",
@@ -29,6 +29,9 @@
     "build:tasks": "nest build tasks",
     "build:health": "nest build health",
     "build:finance": "nest build finance",
+    "build:content": "nest build content",
+    "start:content": "nest start content --watch",
+    "prisma:migrate:content": "prisma migrate deploy --config apps/content/prisma.config.ts",
     "start:finance": "nest start finance --watch",
     "prisma:migrate:finance": "prisma migrate deploy --config apps/finance/prisma.config.ts",
     "start:health": "nest start health --watch",
@@ -41,7 +44,7 @@
     "prisma:migrate:farms": "prisma migrate deploy --config apps/farms/prisma.config.ts",
     "start:billing": "nest start billing --watch",
     "prisma:migrate:billing": "prisma migrate deploy --config apps/billing/prisma.config.ts",
-    "prisma:migrate": "npm run prisma:migrate:auth && npm run prisma:migrate:billing && npm run prisma:migrate:farms && npm run prisma:migrate:ai-gateway && npm run prisma:migrate:tasks && npm run prisma:migrate:health && npm run prisma:migrate:finance"
+    "prisma:migrate": "npm run prisma:migrate:auth && npm run prisma:migrate:billing && npm run prisma:migrate:farms && npm run prisma:migrate:ai-gateway && npm run prisma:migrate:tasks && npm run prisma:migrate:health && npm run prisma:migrate:finance && npm run prisma:migrate:content"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.6",

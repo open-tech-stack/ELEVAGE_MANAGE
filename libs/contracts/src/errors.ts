@@ -97,3 +97,8 @@ export const FinanceErrorCode = {
   FeatureNotIncluded: 'FEATURE_NOT_INCLUDED',
   NotAllowed: 'FINANCE_NOT_ALLOWED',
 } as const;
+
+export const ContentErrorCode = {
+  GuideNotFound: 'GUIDE_NOT_FOUND',
+  VerificationEvidenceRequired: 'VERIFICATION_EVIDENCE_REQUIRED',
+} as const;

@@ -1,0 +1,59 @@
+// Service content : guides d'élevage et leur vérification (schéma PostgreSQL « content »).
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["content"]
+}
+
+model Guide {
+  id                 String    @id @db.Uuid
+  title              String
+  summary            String
+  body               String
+  topic              String
+  /// null : guide valable pour toutes les espèces.
+  species            String?
+  ageFromDays        Int?
+  ageToDays          Int?
+  published          Boolean   @default(false)
+  publishedAt        DateTime?
+  verificationStatus String    @default("UNVERIFIED")
+  verificationMethod String?
+  verifierName       String?
+  verifierContact    String?
+  standardReference  String?
+  verificationNote   String?
+  verifiedAt         DateTime?
+  verifiedBy         String?   @db.Uuid
+  /// Liens vers des pièces jointes : [{ name, url }].
+  attachments        Json      @default("[]")
+  version            Int       @default(1)
+  createdBy          String    @db.Uuid
+  updatedBy          String    @db.Uuid
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([published, species, topic])
+  @@map("guides")
+  @@schema("content")
+}
+
+model OutboxEvent {
+  id          String    @id @db.Uuid
+  type        String
+  payload     Json
+  attempts    Int       @default(0)
+  lastError   String?
+  lockedUntil DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+  @@schema("content")
+}

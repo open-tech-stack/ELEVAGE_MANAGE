@@ -8,7 +8,7 @@
 | 4 | `tasks` (socle prêt : tâches, assignation, répétition ; à venir : preuves, validation, protocoles) | Protocoles, tâches du jour, preuves, validation, reports. | farms |
 | 5a | `health` (prêt) | Incidents, pertes par lot (taux), soins et vaccins saisis par l'éleveur, délais d'attente, rappels, synthèse. Aucun conseil de médicament ni de dose. | farms |
 | 5b | `finance` (prêt) | Dépenses, ventes avec avertissement de délai d'attente, paie à partir des rémunérations de l'équipe, bilan par lot. Propriétaire seulement. | farms, health, billing |
-| 6 | `content` | Guides, modèles d'élevage, vérification, pièces jointes, recommandation selon le contenu de la ferme. | farms |
+| 6 | `content` (prêt) | Guides, statuts de vérification (vétérinaire ou norme), liens joints, recommandation selon les espèces et l'âge des lots. À venir : modèles d'élevage. | farms |
 | 7 | `notifications` | Notifications, annonces, SMS (simulé puis réel), boîte d'envoi. | tous (événements) |
 | 8 | `ai-gateway` (prêt) | Assistant, quota, filtre médicament/dose, OpenRouter. | billing, farms |
 | 9 | `analytics` | Usage, progression, automatisations, audit plateforme. | tous (événements) |
