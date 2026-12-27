@@ -11,6 +11,6 @@
 | 6 | `content` (prêt) | Guides, statuts de vérification (vétérinaire ou norme), liens joints, recommandation selon les espèces et l'âge des lots. À venir : modèles d'élevage. | farms |
 | 7 | `notifications` (prêt) | Boîte de réception, annonces, préférences, SMS simulés (boîte d'envoi) déclenchés par paiement, abonnement, tâche assignée, incident grave, ajout à une ferme. À venir : rappels de tâches en retard et de vaccins, vrai fournisseur SMS. | tous (événements), auth |
 | 8 | `ai-gateway` (prêt) | Assistant, quota, filtre médicament/dose, OpenRouter. | billing, farms |
-| 9 | `analytics` | Usage, progression, automatisations, audit plateforme. | tous (événements) |
+| 9 | `analytics` (prêt) | Journal d'audit (identifiants seulement), compteurs quotidiens, indicateurs de la plateforme, progression par ferme (propriétaire et superviseurs). Les opérations financières ne sont jamais montrées à Open Numeric. À venir : automatisations (règles de rappel), export des statistiques. | tous (événements), farms |
 
 Chaque étape livre : service, migrations, Swagger, tests de bout en bout, ligne dans la passerelle, branchement du frontend écran par écran (la fausse API du frontend est remplacée route par route).

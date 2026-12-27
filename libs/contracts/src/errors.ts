@@ -107,3 +107,9 @@ export const NotificationsErrorCode = {
   NotificationNotFound: 'NOTIFICATION_NOT_FOUND',
   AnnouncementNotFound: 'ANNOUNCEMENT_NOT_FOUND',
 } as const;
+
+export const AnalyticsErrorCode = {
+  FarmNotFound: 'FARM_NOT_FOUND',
+  AnalyticsNotAllowed: 'ANALYTICS_NOT_ALLOWED',
+  InvalidPeriod: 'INVALID_PERIOD',
+} as const;

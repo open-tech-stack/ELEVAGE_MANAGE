@@ -1,0 +1,53 @@
+// Service analytics : journal d'audit et compteurs d'activité (schéma PostgreSQL « analytics »).
+// Alimenté uniquement par les événements des autres services ; ne garde ni montant, ni salaire, ni texte libre.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["analytics"]
+}
+
+model AuditEntry {
+  id         String   @id @db.Uuid
+  /// Identifiant de l'événement d'origine : un événement livré deux fois n'est compté qu'une fois.
+  eventId    String   @unique
+  type       String
+  actorId    String?  @db.Uuid
+  farmId     String?  @db.Uuid
+  /// Seulement des identifiants (…Id) pour retrouver l'objet concerné.
+  refs       Json     @default("{}")
+  occurredAt DateTime
+  recordedAt DateTime @default(now())
+
+  @@index([occurredAt])
+  @@index([type, occurredAt])
+  @@index([actorId, occurredAt])
+  @@index([farmId, occurredAt])
+  @@map("audit_entries")
+  @@schema("analytics")
+}
+
+model DailyCount {
+  day   DateTime @db.Date
+  type  String
+  count Int
+
+  @@id([day, type])
+  @@map("daily_counts")
+  @@schema("analytics")
+}
+
+model FarmDailyCount {
+  farmId String   @db.Uuid
+  day    DateTime @db.Date
+  type   String
+  count  Int
+
+  @@id([farmId, day, type])
+  @@map("farm_daily_counts")
+  @@schema("analytics")
+}

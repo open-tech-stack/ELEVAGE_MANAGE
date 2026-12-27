@@ -1,6 +1,6 @@
 # Développement et petit serveur. Chaque service se lance, s'arrête et se relance seul :
 #   docker compose up -d postgres redis consul
-#   docker compose up -d auth billing farms ai-gateway tasks health finance content notifications gateway
+#   docker compose up -d auth billing farms ai-gateway tasks health finance content notifications analytics gateway
 #   docker compose stop auth        # la passerelle répond 503 « service indisponible » pour auth, le reste continue
 name: elevage
 
@@ -145,7 +145,7 @@ services:
     build: { context: ., dockerfile: docker/Dockerfile, target: migrate, args: { APP: finance } }
     env_file: [.env]
     environment: { FINANCE_DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/elevage?schema=finance" }
-    depends_on: { postgres: { condition: service_financey } }
+    depends_on: { postgres: { condition: service_healthy } }
 
   finance:
     <<: *service
@@ -156,14 +156,14 @@ services:
       SERVICE_PUBLIC_URL: http://finance:3007
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
       FINANCE_DATABASE_URL: ${FINANCE_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=finance}
-    depends_on: { postgres: { condition: service_financey }, consul: { condition: service_started }, redis: { condition: service_started } }
+    depends_on: { postgres: { condition: service_healthy }, consul: { condition: service_started }, redis: { condition: service_started } }
 
   migrate-content:
     profiles: [tools]
     build: { context: ., dockerfile: docker/Dockerfile, target: migrate, args: { APP: content } }
     env_file: [.env]
     environment: { CONTENT_DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/elevage?schema=content" }
-    depends_on: { postgres: { condition: service_contenty } }
+    depends_on: { postgres: { condition: service_healthy } }
 
   content:
     <<: *service
@@ -174,14 +174,14 @@ services:
       SERVICE_PUBLIC_URL: http://content:3008
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
       CONTENT_DATABASE_URL: ${CONTENT_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=content}
-    depends_on: { postgres: { condition: service_contenty }, consul: { condition: service_started }, redis: { condition: service_started } }
+    depends_on: { postgres: { condition: service_healthy }, consul: { condition: service_started }, redis: { condition: service_started } }
 
   migrate-notifications:
     profiles: [tools]
     build: { context: ., dockerfile: docker/Dockerfile, target: migrate, args: { APP: notifications } }
     env_file: [.env]
     environment: { NOTIFICATIONS_DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/elevage?schema=notifications" }
-    depends_on: { postgres: { condition: service_notificationsy } }
+    depends_on: { postgres: { condition: service_healthy } }
 
   notifications:
     <<: *service
@@ -192,7 +192,25 @@ services:
       SERVICE_PUBLIC_URL: http://notifications:3009
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
       NOTIFICATIONS_DATABASE_URL: ${NOTIFICATIONS_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=notifications}
-    depends_on: { postgres: { condition: service_notificationsy }, consul: { condition: service_started }, redis: { condition: service_started } }
+    depends_on: { postgres: { condition: service_healthy }, consul: { condition: service_started }, redis: { condition: service_started } }
+
+  migrate-analytics:
+    profiles: [tools]
+    build: { context: ., dockerfile: docker/Dockerfile, target: migrate, args: { APP: analytics } }
+    env_file: [.env]
+    environment: { ANALYTICS_DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/elevage?schema=analytics" }
+    depends_on: { postgres: { condition: service_healthy } }
+
+  analytics:
+    <<: *service
+    build: { context: ., dockerfile: docker/Dockerfile, args: { APP: analytics } }
+    environment:
+      <<: *common-env
+      PORT: 3010
+      SERVICE_PUBLIC_URL: http://analytics:3010
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
+      ANALYTICS_DATABASE_URL: ${ANALYTICS_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=analytics}
+    depends_on: { postgres: { condition: service_healthy }, consul: { condition: service_started }, redis: { condition: service_started } }
 
   gateway:
     <<: *service

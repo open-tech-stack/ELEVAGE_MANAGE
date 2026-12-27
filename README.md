@@ -14,7 +14,7 @@ Microservices NestJS 12 (monorepo), PostgreSQL (Prisma 7), événements Redis St
 | `ai-gateway` | Assistant IA en lecture seule (OpenRouter gratuit), quota mensuel par formule, sans médicament ni dose | 3004 | prêt |
 | `farms` | Fermes du propriétaire (au moins une), équipe avec rémunérations, lots, contenu de la ferme pour les guides | 3003 | prêt |
 | `billing` | Formules, abonnement du propriétaire, paiement Orange Money (déclaration puis vérification), droits d'accès | 3002 | prêt |
-| `analytics` | voir `docs/FEUILLE_DE_ROUTE.md` | | à venir |
+| `analytics` | Journal d'audit, usage de la plateforme, progression des fermes (construits à partir des événements) | 3010 | prêt |
 
 ## Démarrer en local
 
@@ -32,6 +32,7 @@ npm run prisma:migrate:health
 npm run prisma:migrate:finance
 npm run prisma:migrate:content
 npm run prisma:migrate:notifications
+npm run prisma:migrate:analytics
 npm run start:billing           # http://localhost:3002/docs
 npm run start:farms             # http://localhost:3003/docs
 npm run start:tasks             # http://localhost:3005/docs
@@ -39,6 +40,7 @@ npm run start:health            # http://localhost:3006/docs
 npm run start:finance           # http://localhost:3007/docs
 npm run start:content           # http://localhost:3008/docs
 npm run start:notifications     # http://localhost:3009/docs
+npm run start:analytics         # http://localhost:3010/docs
 npm run start:ai-gateway        # http://localhost:3004/docs (OPENROUTER_API_KEY requis pour répondre)
 npm run start:auth              # http://localhost:3001/docs
 npm run start:gateway           # http://localhost:3000/docs (toute l'API)
