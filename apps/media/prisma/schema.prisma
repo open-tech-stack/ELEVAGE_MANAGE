@@ -1,0 +1,51 @@
+// Service media : fichiers (images, documents, vidéos) ; seules les métadonnées sont ici, le contenu est dans le stockage d'objets (schéma PostgreSQL « media »).
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["media"]
+}
+
+model MediaFile {
+  id           String    @id @db.Uuid
+  /// Propriétaire de la ferme : porte l'abonnement qui autorise l'écriture. Null pour un fichier de la plateforme (guides, partenaires).
+  ownerId      String?   @db.Uuid
+  farmId       String?   @db.Uuid
+  uploadedBy   String    @db.Uuid
+  kind         String
+  purpose      String
+  contentType  String
+  size         Int
+  originalName String
+  /// Chemin dans le stockage d'objets.
+  storageKey   String    @unique
+  sha256       String
+  /// Élément auquel le fichier est joint (TASK, INCIDENT, BATCH, GUIDE, PARTNER…).
+  refType      String?
+  refId        String?
+  createdAt    DateTime  @default(now())
+
+  @@index([farmId, createdAt])
+  @@index([refType, refId])
+  @@map("media_files")
+  @@schema("media")
+}
+
+model OutboxEvent {
+  id          String    @id @db.Uuid
+  type        String
+  payload     Json
+  attempts    Int       @default(0)
+  lastError   String?
+  lockedUntil DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+  @@schema("media")
+}

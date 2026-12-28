@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Readable } from 'node:stream';
 import type { Request, Response } from 'express';
 import { NotFoundError, ServiceUnavailableError, UnauthorizedError, CORRELATION_HEADER, RequestContextStore } from '@elevage/common';
 import { ServiceInstance, ServiceResolver } from '@elevage/discovery';
@@ -7,8 +8,8 @@ import { GATEWAY_CONFIG, GatewayConfig } from '../config/gateway.config';
 import { RouteTable } from '../routing/route-table';
 import { CircuitBreaker } from './circuit-breaker';
 
-const FORWARDED_REQUEST_HEADERS = ['authorization', 'content-type', 'accept', 'accept-language', 'user-agent'];
-const FORWARDED_RESPONSE_HEADERS = ['content-type', 'retry-after', 'cache-control', 'etag', 'content-disposition', 'location'];
+const FORWARDED_REQUEST_HEADERS = ['authorization', 'content-length', 'content-type', 'accept', 'accept-language', 'user-agent'];
+const FORWARDED_RESPONSE_HEADERS = ['x-content-type-options', 'content-security-policy', 'content-type', 'retry-after', 'cache-control', 'etag', 'content-disposition', 'location'];
 const IDEMPOTENT = new Set(['GET', 'HEAD']);
 
 /** Vérifie le jeton, choisit une instance du service cible, relaie la requête et renvoie la réponse telle quelle. */
@@ -67,9 +68,14 @@ export class ProxyService {
     headers.set(CORRELATION_HEADER, RequestContextStore.correlationId() ?? '');
     headers.set('x-forwarded-for', [req.header('x-forwarded-for'), req.ip].filter(Boolean).join(', '));
     headers.set('x-forwarded-host', req.header('host') ?? '');
+    const url = `${instance.url}${req.originalUrl}`;
+    // Envoi de fichier : le flux est relayé tel quel (le corps n'a pas été lu par l'analyseur JSON), sans être gardé en mémoire.
+    if ((req.header('content-type') ?? '').toLowerCase().startsWith('multipart/form-data')) {
+      return fetch(url, { method: req.method, headers, body: Readable.toWeb(req) as never, duplex: 'half', signal: AbortSignal.timeout(this.config.UPSTREAM_TIMEOUT_MS * 6), redirect: 'manual' } as RequestInit);
+    }
+    headers.delete('content-length');
     const hasBody = !IDEMPOTENT.has(req.method) && req.body !== undefined && Object.keys(req.body ?? {}).length > 0;
     if (hasBody) headers.set('content-type', 'application/json');
-    const url = `${instance.url}${req.originalUrl}`;
     return fetch(url, { method: req.method, headers, body: hasBody ? JSON.stringify(req.body) : undefined, signal: AbortSignal.timeout(this.config.UPSTREAM_TIMEOUT_MS), redirect: 'manual' });
   }
 }

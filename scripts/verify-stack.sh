@@ -32,7 +32,7 @@ echo "▶ Démarrage de Redis et des services"
 redis-server --port "$REDIS_PORT" --save "" --appendonly no --daemonize yes >/dev/null; sleep 1
 set -a; . "$ENV_FILE"; set +a
 export NODE_ENV=development LOG_LEVEL=warn SWAGGER_ENABLED=false DISCOVERY_DRIVER=static EVENT_BUS_DRIVER=redis REDIS_URL="redis://127.0.0.1:$REDIS_PORT" INTERNAL_API_KEY="$KEY"
-n=0; for s in AUTH:3001 BILLING:3002 FARMS:3003 AI_GATEWAY:3004 TASKS:3005 HEALTH:3006 FINANCE:3007 CONTENT:3008 NOTIFICATIONS:3009 ANALYTICS:3010; do export "SERVICES_${s%%:*}_URL=http://127.0.0.1:${s##*:}"; done
+n=0; for s in AUTH:3001 BILLING:3002 FARMS:3003 AI_GATEWAY:3004 TASKS:3005 HEALTH:3006 FINANCE:3007 CONTENT:3008 NOTIFICATIONS:3009 ANALYTICS:3010 MEDIA:3011; do export "SERVICES_${s%%:*}_URL=http://127.0.0.1:${s##*:}"; done
 run() { # run service port DBVAR schema
   env PORT="$2" "$3=$DB?schema=$4" node "dist/apps/$1/src/main.js" >"$LOGS/$1.log" 2>&1 &
 }
@@ -40,8 +40,9 @@ BOOTSTRAP_ADMIN_PHONE=70000009 BOOTSTRAP_ADMIN_CODE=999999 run auth 3001 AUTH_DA
 run billing 3002 BILLING_DATABASE_URL billing; run farms 3003 FARMS_DATABASE_URL farms; run ai-gateway 3004 AI_DATABASE_URL ai
 run tasks 3005 TASKS_DATABASE_URL tasks; run health 3006 HEALTH_DATABASE_URL health; run finance 3007 FINANCE_DATABASE_URL finance
 run content 3008 CONTENT_DATABASE_URL content; run notifications 3009 NOTIFICATIONS_DATABASE_URL notifications; run analytics 3010 ANALYTICS_DATABASE_URL analytics
+STORAGE_DRIVER=local STORAGE_LOCAL_DIR="$LOGS/storage" run media 3011 MEDIA_DATABASE_URL media
 PORT=3000 node dist/apps/gateway/src/main.js >"$LOGS/gateway.log" 2>&1 &
-for p in 3001 3002 3003 3004 3005 3006 3007 3008 3009 3010 3000; do for _ in $(seq 1 40); do curl -s -o /dev/null "http://127.0.0.1:$p/health/live" && break; sleep 0.5; done; done
+for p in 3001 3002 3003 3004 3005 3006 3007 3008 3009 3010 3011 3000; do for _ in $(seq 1 40); do curl -s -o /dev/null "http://127.0.0.1:$p/health/live" && break; sleep 0.5; done; done
 
 tok() { curl -s -X POST $G/auth/login -H 'content-type: application/json' -d "{\"phone\":\"$1\",\"code\":\"$2\"}" | j .accessToken; }
 SUF=$(( RANDOM % 9000 + 1000 ))
@@ -50,7 +51,7 @@ AGENT_PHONE="6${SUF}02"; AGENT_PHONE="${AGENT_PHONE}$((RANDOM%90+10))"; AGENT_PH
 
 echo; echo "▶ 1. Passerelle et découverte"
 ADMIN=$(tok 70000009 999999); [ -n "$ADMIN" ] && ok "connexion Open Numeric (auth via passerelle)" || bad "connexion Open Numeric" "pas de jeton"
-req GET /gateway/services "$ADMIN"; check "les 10 services sont « up » dans la passerelle" "$(echo "$BODY" | j '[.services[]|select(.status=="up")]|length')" 10
+req GET /gateway/services "$ADMIN"; check "les 11 services sont « up » dans la passerelle" "$(echo "$BODY" | j '[.services[]|select(.status=="up")]|length')" 11
 req GET /plans; check "billing joignable (formules publiques)" "$CODE" 200
 
 echo; echo "▶ 2. Inscription, abonnement, fermes (auth → billing → farms)"
@@ -88,6 +89,15 @@ wait_for "le superviseur est prévenu de la tâche à valider (tasks → farms �
 wait_for "le propriétaire aussi" bash -c "curl -s $G/notifications -H 'Authorization: Bearer $OWNER' | jq -e '.items|map(select(.kind==\"TASK_SUBMITTED\"))|length==1'"
 req POST "/tasks/$PTASK/review" "$SUP" '{"decision":"approve"}'; check "le superviseur valide" "$(echo "$BODY" | j .task.status)" DONE
 req GET "/internal/farms/$FARM/managers" "$OWNER"; check "l'interne n'est pas exposé par la passerelle" "$CODE" 404
+
+echo; echo "▶ 3b. Fichiers (passerelle → media, flux multipart, droits via farms)"
+printf '\x89PNG\r\n\x1a\n%064d' 0 > "$LOGS/photo.png"
+UP=$(curl -s -X POST "$G/media" -H "Authorization: Bearer $AGENT" -F "farmId=$FARM" -F "purpose=TASK_PROOF" -F "refType=TASK" -F "refId=$PTASK" -F "file=@$LOGS/photo.png;type=image/png")
+MEDIA=$(echo "$UP" | j .id); check "l'agent envoie une photo par la passerelle" "$(echo "$UP" | j .kind)" IMAGE
+curl -s "$G/media/$MEDIA/content" -H "Authorization: Bearer $SUP" -o "$LOGS/back.png"; cmp -s "$LOGS/photo.png" "$LOGS/back.png" && ok "le superviseur relit exactement la même photo" || bad "relecture de la photo" "contenu différent"
+req GET "/media/$MEDIA/content"; check "sans jeton : refusé" "$CODE" 401
+printf '<html><script>1</script></html>' > "$LOGS/faux.png"
+check "un faux .png (HTML) est refusé" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$G/media" -H "Authorization: Bearer $AGENT" -F "farmId=$FARM" -F "file=@$LOGS/faux.png;type=image/png")" 415
 req POST /health/incidents "$AGENT" "{\"farmId\":\"$FARM\",\"category\":\"SYMPTOM\",\"severity\":\"HIGH\",\"title\":\"Poussins abattus\",\"batchId\":\"$BATCH\",\"affectedCount\":20}"; check "l'agent signale un incident grave (health → farms)" "$CODE" 201
 wait_for "le propriétaire est prévenu (health → notifications)" bash -c "curl -s $G/notifications -H 'Authorization: Bearer $OWNER' | jq -e '.items|map(select(.kind==\"INCIDENT_HIGH\"))|length==1'"
 req POST /health/care "$OWNER" "{\"farmId\":\"$FARM\",\"kind\":\"TREATMENT\",\"productName\":\"Produit saisi par l'éleveur\",\"withdrawalDays\":7,\"batchId\":\"$BATCH\"}"; check "soin saisi avec délai d'attente" "$CODE" 201
@@ -120,7 +130,7 @@ req DELETE "/farms/$FARM" "$OWNER"; check "suppression refusée tant qu'un lot e
 req POST /farms "$OWNER" '{"name":"Ferme 2"}'; check "seconde ferme" "$CODE" 201
 req POST "/farms/$FARM/batches/$BATCH/close" "$OWNER" '{}'; check "clôture du lot" "$CODE" 200
 req DELETE "/farms/$FARM" "$OWNER"; check "suppression de la 1re ferme (une autre existe)" "$CODE" 204
-wait_for "analytics a gardé la trace (audit)" bash -c "curl -s '$G/analytics/audit?type=farms.farm.deleted' -H 'Authorization: Bearer $ADMIN' | jq -e '.items|length==1'"
+wait_for "analytics a gardé la trace (audit)" bash -c "curl -s '$G/analytics/audit?type=farms.farm.deleted&farmId=$FARM' -H 'Authorization: Bearer $ADMIN' | jq -e '.items|length==1'"
 wait_for "ses données ont disparu (farms → tasks, via les événements)" bash -c "test \$(psql -h localhost -p 5433 -U postgres elevage -Atc \"select count(*) from tasks.tasks where \\\"farmId\\\"='$FARM'\") = 0"
 
 echo; echo "▶ 7. Erreurs dans les journaux"

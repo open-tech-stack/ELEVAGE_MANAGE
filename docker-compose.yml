@@ -1,6 +1,6 @@
 # Développement et petit serveur. Chaque service se lance, s'arrête et se relance seul :
 #   docker compose up -d postgres redis consul
-#   docker compose up -d auth billing farms ai-gateway tasks health finance content notifications analytics gateway
+#   docker compose up -d auth billing farms ai-gateway tasks health finance content notifications analytics media gateway
 #   docker compose stop auth        # la passerelle répond 503 « service indisponible » pour auth, le reste continue
 name: elevage
 
@@ -212,6 +212,32 @@ services:
       ANALYTICS_DATABASE_URL: ${ANALYTICS_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=analytics}
     depends_on: { postgres: { condition: service_healthy }, consul: { condition: service_started }, redis: { condition: service_started } }
 
+  migrate-media:
+    profiles: [tools]
+    build: { context: ., dockerfile: docker/Dockerfile, target: migrate, args: { APP: media } }
+    env_file: [.env]
+    environment: { MEDIA_DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/elevage?schema=media" }
+    depends_on: { postgres: { condition: service_healthy } }
+
+  media:
+    <<: *service
+    build: { context: ., dockerfile: docker/Dockerfile, args: { APP: media } }
+    environment:
+      <<: *common-env
+      PORT: 3011
+      SERVICE_PUBLIC_URL: http://media:3011
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?définir INTERNAL_API_KEY dans .env}
+      MEDIA_DATABASE_URL: ${MEDIA_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/elevage?schema=media}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      STORAGE_LOCAL_DIR: /data/media
+      BLOB_READ_WRITE_TOKEN: ${BLOB_READ_WRITE_TOKEN:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+    volumes: ["mediadata:/data/media"]
+    depends_on: { postgres: { condition: service_healthy }, consul: { condition: service_started }, redis: { condition: service_started } }
+
   gateway:
     <<: *service
     build: { context: ., dockerfile: docker/Dockerfile, args: { APP: gateway } }
@@ -223,3 +249,4 @@ services:
 
 volumes:
   pgdata:
+  mediadata:

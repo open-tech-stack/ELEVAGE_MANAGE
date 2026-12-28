@@ -24,6 +24,7 @@ jobs:
       CONTENT_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=content
       NOTIFICATIONS_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=notifications
       ANALYTICS_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=analytics
+      MEDIA_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/elevage?schema=media
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,6 +41,7 @@ jobs:
       - run: npm run prisma:migrate:content
       - run: npm run prisma:migrate:notifications
       - run: npm run prisma:migrate:analytics
+      - run: npm run prisma:migrate:media
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test

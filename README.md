@@ -11,7 +11,7 @@ Fait par [Open Numeric](https://opennumeric.com) · Ouagadougou, Burkina Faso
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma%207-336791?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Événements-Redis%20Streams-DC382D?logo=redis&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-219%20passent-2EA44F)
+![Tests](https://img.shields.io/badge/tests-273%20passent-2EA44F)
 
 </div>
 
@@ -53,7 +53,9 @@ flowchart LR
   G --> CONT["content :3008"]
   G --> NOTIF["notifications :3009"]
   G --> ANA["analytics :3010"]
-  AUTH & BILL & FARMS & AI & TASKS & HEALTH & FIN & CONT & NOTIF & ANA --- DB[("🐘 PostgreSQL<br/>un schéma par service")]
+  G --> MEDIA["media :3011"]
+  MEDIA --- STORE[("🗂️ Stockage privé<br/>Vercel Blob · S3 · disque")]
+  AUTH & BILL & FARMS & AI & TASKS & HEALTH & FIN & CONT & NOTIF & ANA & MEDIA --- DB[("🐘 PostgreSQL<br/>un schéma par service")]
   AUTH & BILL & FARMS & TASKS & HEALTH & FIN & CONT -. "événements" .-> BUS{{"📨 Redis Streams"}}
   BUS -. "événements" .-> NOTIF & ANA & FARMS & TASKS & HEALTH & FIN & BILL
 ```
@@ -137,6 +139,7 @@ flowchart TD
 | 📚 **content** | 3008 | Guides vérifiés (vétérinaire ou norme), recommandés selon l'espèce et l'âge des lots |
 | 🔔 **notifications** | 3009 | Boîte de réception, annonces, préférences, SMS (simulés pour l'instant) |
 | 📈 **analytics** | 3010 | Journal d'audit, usage de la plateforme, progression des fermes |
+| 🗂️ **media** | 3011 | Photos, documents, vidéos : stockage privé (Vercel Blob, S3 ou disque), type reconnu à partir du contenu, droits par ferme |
 
 Chaque service **se lance et s'arrête seul**. Si `auth` est arrêté, la passerelle répond `503 SERVICE_UNAVAILABLE` pour ses routes et tout le reste continue ; au redémarrage il se réenregistre et reprend.
 
@@ -169,7 +172,7 @@ npm run prisma:generate
 npm run prisma:migrate           # applique les migrations de tous les services
 npm run start:auth               # http://localhost:3001/docs
 npm run start:billing            # …et ainsi de suite : start:farms, start:tasks, start:health,
-npm run start:gateway            # start:finance, start:content, start:notifications, start:analytics,
+npm run start:gateway            # start:finance, start:content, start:notifications, start:analytics, start:media,
                                  # start:ai-gateway (OPENROUTER_API_KEY requis pour répondre)
 ```
 
@@ -192,6 +195,20 @@ Avec `SEED_DEMO=true`, des comptes de démonstration sont créés : propriétair
 > ⚠️ Ne jamais publier `.env` : il contient les clés et l'adresse de la base. Il est ignoré par git.
 
 ---
+
+### 🗂️ Fichiers : où ils sont rangés
+
+Le service **media** garde les informations du fichier dans PostgreSQL et le contenu dans un **stockage d'objets privé**. Rien n'est lisible sans jeton : le fichier ne passe que par `GET /api/v1/media/:id/content`, qui vérifie d'abord que la personne a le droit de voir la ferme. Le type réel est reconnu **à partir du contenu** (un HTML renommé en `.png` est refusé ; pas de SVG ni d'exécutable). Tailles par défaut : image 10 Mo, document 20 Mo, vidéo 60 Mo.
+
+On choisit le stockage avec `STORAGE_DRIVER`, sans toucher au code :
+
+| Valeur | À utiliser pour | À renseigner |
+|---|---|---|
+| `local` | développement, tests | `STORAGE_LOCAL_DIR` |
+| `vercel-blob` | production sur Vercel | `BLOB_READ_WRITE_TOKEN` d'un store **privé** (Vercel → Storage → Blob → Create, accès *Private*) |
+| `s3` | object store de Prisma, Cloudflare R2, AWS S3, MinIO | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (bucket **privé**) |
+
+Envoi : `POST /api/v1/media` en `multipart/form-data` (champ `file`, plus `farmId`, `purpose`, `refType`, `refId`). Les guides, partenaires et annonces de la plateforme se publient sans `farmId`, avec un compte Contenu.
 
 ## 🏗️ Comment un service est construit
 

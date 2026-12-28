@@ -11,3 +11,4 @@ export * from './finance';
 export * from './content';
 export * from './notifications';
 export * from './analytics';
+export * from './media';

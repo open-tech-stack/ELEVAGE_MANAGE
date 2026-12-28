@@ -8,12 +8,12 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "npm run build:auth && npm run build:billing && npm run build:farms && npm run build:ai-gateway && npm run build:tasks && npm run build:health && npm run build:finance && npm run build:content && npm run build:notifications && npm run build:analytics && npm run build:gateway",
+    "build": "npm run build:auth && npm run build:billing && npm run build:farms && npm run build:ai-gateway && npm run build:tasks && npm run build:health && npm run build:finance && npm run build:content && npm run build:notifications && npm run build:analytics && npm run build:media && npm run build:gateway",
     "build:auth": "nest build auth",
     "build:gateway": "nest build gateway",
     "start:auth": "nest start auth --watch",
     "start:gateway": "nest start gateway --watch",
-    "prisma:generate": "prisma generate --config apps/auth/prisma.config.ts && prisma generate --config apps/billing/prisma.config.ts && prisma generate --config apps/farms/prisma.config.ts && prisma generate --config apps/ai-gateway/prisma.config.ts && prisma generate --config apps/tasks/prisma.config.ts && prisma generate --config apps/health/prisma.config.ts && prisma generate --config apps/finance/prisma.config.ts && prisma generate --config apps/content/prisma.config.ts && prisma generate --config apps/notifications/prisma.config.ts && prisma generate --config apps/analytics/prisma.config.ts",
+    "prisma:generate": "prisma generate --config apps/auth/prisma.config.ts && prisma generate --config apps/billing/prisma.config.ts && prisma generate --config apps/farms/prisma.config.ts && prisma generate --config apps/ai-gateway/prisma.config.ts && prisma generate --config apps/tasks/prisma.config.ts && prisma generate --config apps/health/prisma.config.ts && prisma generate --config apps/finance/prisma.config.ts && prisma generate --config apps/content/prisma.config.ts && prisma generate --config apps/notifications/prisma.config.ts && prisma generate --config apps/analytics/prisma.config.ts && prisma generate --config apps/media/prisma.config.ts",
     "prisma:migrate:auth": "prisma migrate deploy --config apps/auth/prisma.config.ts",
     "prisma:migrate:dev:auth": "prisma migrate dev --config apps/auth/prisma.config.ts",
     "keys:generate": "node scripts/generate-keys.mjs",
@@ -32,6 +32,9 @@
     "build:content": "nest build content",
     "build:notifications": "nest build notifications",
     "build:analytics": "nest build analytics",
+    "build:media": "nest build media",
+    "start:media": "nest start media --watch",
+    "prisma:migrate:media": "prisma migrate deploy --config apps/media/prisma.config.ts",
     "start:analytics": "nest start analytics --watch",
     "prisma:migrate:analytics": "prisma migrate deploy --config apps/analytics/prisma.config.ts",
     "start:notifications": "nest start notifications --watch",
@@ -50,9 +53,10 @@
     "prisma:migrate:farms": "prisma migrate deploy --config apps/farms/prisma.config.ts",
     "start:billing": "nest start billing --watch",
     "prisma:migrate:billing": "prisma migrate deploy --config apps/billing/prisma.config.ts",
-    "prisma:migrate": "npm run prisma:migrate:auth && npm run prisma:migrate:billing && npm run prisma:migrate:farms && npm run prisma:migrate:ai-gateway && npm run prisma:migrate:tasks && npm run prisma:migrate:health && npm run prisma:migrate:finance && npm run prisma:migrate:content && npm run prisma:migrate:notifications && npm run prisma:migrate:analytics"
+    "prisma:migrate": "npm run prisma:migrate:auth && npm run prisma:migrate:billing && npm run prisma:migrate:farms && npm run prisma:migrate:ai-gateway && npm run prisma:migrate:tasks && npm run prisma:migrate:health && npm run prisma:migrate:finance && npm run prisma:migrate:content && npm run prisma:migrate:notifications && npm run prisma:migrate:analytics && npm run prisma:migrate:media"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@nestjs/common": "^12.7.6",
     "@nestjs/config": "^12.1.2",
     "@nestjs/core": "^12.7.6",
@@ -63,6 +67,7 @@
     "@nestjs/throttler": "^6.8.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@vercel/blob": "^3.0.1",
     "argon2": "^0.45.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
@@ -83,6 +88,7 @@
     "@nestjs/testing": "^12.7.6",
     "@swc/core": "^1.16.32",
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",

@@ -34,6 +34,7 @@ export const DEFAULT_ROUTES: RouteRule[] = [
   { prefixes: ['finance'], service: ServiceName.Finance, public: [], rateLimits: [] },
   { prefixes: ['content'], service: ServiceName.Content, public: [], rateLimits: [] },
   { prefixes: ['notifications'], service: ServiceName.Notifications, public: [], rateLimits: [] },
+  { prefixes: ['media'], service: ServiceName.Media, public: [], rateLimits: [{ method: 'POST', path: 'media', limit: 30, windowSeconds: 60 }] },
   { prefixes: ['analytics'], service: ServiceName.Analytics, public: [], rateLimits: [] },
   { prefixes: ['ai'], service: ServiceName.AiGateway, public: [], rateLimits: [{ method: 'POST', path: 'ai/chat', limit: 20, windowSeconds: 60 }] },
 ];

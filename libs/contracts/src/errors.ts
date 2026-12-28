@@ -115,3 +115,12 @@ export const AnalyticsErrorCode = {
   AnalyticsNotAllowed: 'ANALYTICS_NOT_ALLOWED',
   InvalidPeriod: 'INVALID_PERIOD',
 } as const;
+
+export const MediaErrorCode = {
+  FileNotFound: 'MEDIA_FILE_NOT_FOUND',
+  FileMissing: 'MEDIA_FILE_MISSING',
+  TypeNotAllowed: 'MEDIA_TYPE_NOT_ALLOWED',
+  TooLarge: 'MEDIA_TOO_LARGE',
+  NotAllowed: 'MEDIA_NOT_ALLOWED',
+  StorageUnavailable: 'MEDIA_STORAGE_UNAVAILABLE',
+} as const;
