@@ -24,6 +24,15 @@ export function draftsFor(event: DomainEvent): NotificationDraft[] {
       return p.ownerId ? [{ userId: str(p.ownerId), kind: NotificationKind.SubscriptionExpired, title: 'Abonnement expiré', body: 'Votre abonnement a expiré : vos fermes sont en lecture seule. Renouvelez-le pour reprendre la saisie.', data: { endsAt: p.endsAt }, sms: 'Élevage Manager : votre abonnement a expiré, vos fermes sont en lecture seule. Renouvelez-le pour reprendre.' }] : [];
     case TaskEvents.Assigned:
       return p.assigneeId && p.assigneeId !== event.actorId ? [{ userId: str(p.assigneeId), kind: NotificationKind.TaskAssigned, title: 'Nouvelle tâche', body: `${str(p.title)} : à faire avant le ${day(str(p.dueAt))}.`, data: { taskId: p.taskId, farmId: p.farmId } }] : [];
+    // Le propriétaire est prévenu ; les superviseurs voient les validations en attente dans l\u2019application.
+    case TaskEvents.Submitted:
+      return p.ownerId && p.ownerId !== event.actorId ? [{ userId: str(p.ownerId), kind: NotificationKind.TaskSubmitted, title: 'Tâche à valider', body: `${str(p.title)} attend votre validation.`, data: { taskId: p.taskId, farmId: p.farmId } }] : [];
+    case TaskEvents.PostponeRequested:
+      return p.ownerId && p.ownerId !== event.actorId ? [{ userId: str(p.ownerId), kind: NotificationKind.TaskSubmitted, title: 'Report demandé', body: `${str(p.title)} : ${str(p.reason)}`, data: { taskId: p.taskId, farmId: p.farmId } }] : [];
+    case TaskEvents.Rejected:
+      return p.assigneeId && p.assigneeId !== event.actorId ? [{ userId: str(p.assigneeId), kind: NotificationKind.TaskReviewed, title: 'Tâche à refaire', body: `${str(p.title)} : ${str(p.comment)}`, data: { taskId: p.taskId, farmId: p.farmId } }] : [];
+    case TaskEvents.PostponeDecided:
+      return p.assigneeId && p.assigneeId !== event.actorId ? [{ userId: str(p.assigneeId), kind: NotificationKind.TaskReviewed, title: p.approved ? 'Report accepté' : 'Report refusé', body: `${str(p.title)} : ${p.approved ? 'nouvelle échéance le ' + day(str(p.dueAt)) : 'gardez l\u2019échéance prévue'}.`, data: { taskId: p.taskId, farmId: p.farmId } }] : [];
     case HealthEvents.IncidentReported:
       return p.severity === 'HIGH' && p.ownerId && p.ownerId !== event.actorId ? [{ userId: str(p.ownerId), kind: NotificationKind.IncidentHigh, title: 'Incident grave signalé', body: 'Un incident de gravité élevée a été signalé dans votre ferme. Consultez le carnet de santé.', data: { incidentId: p.incidentId, farmId: p.farmId, batchId: p.batchId } }] : [];
     case FarmEvents.MemberAdded:
@@ -34,5 +43,5 @@ export function draftsFor(event: DomainEvent): NotificationDraft[] {
 }
 
 export const HANDLED_EVENTS: readonly string[] = [
-  BillingEvents.PaymentVerified, BillingEvents.PaymentRejected, BillingEvents.SubscriptionExpiring, BillingEvents.SubscriptionExpired, TaskEvents.Assigned, HealthEvents.IncidentReported, FarmEvents.MemberAdded,
+  BillingEvents.PaymentVerified, BillingEvents.PaymentRejected, BillingEvents.SubscriptionExpiring, BillingEvents.SubscriptionExpired, TaskEvents.Assigned, TaskEvents.Submitted, TaskEvents.PostponeRequested, TaskEvents.Rejected, TaskEvents.PostponeDecided, HealthEvents.IncidentReported, FarmEvents.MemberAdded,
 ];

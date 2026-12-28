@@ -33,6 +33,14 @@ model Task {
   completedAt    DateTime?
   completedBy    String?   @db.Uuid
   completionNote String?
+  /// Un agent doit joindre une preuve ; son envoi attend la validation du responsable.
+  proofRequired  Boolean   @default(false)
+  proof          Json?
+  reviewComment  String?
+  reviewedBy     String?   @db.Uuid
+  /// Report demandé par l'agent (nouvelle échéance proposée).
+  requestedDueAt DateTime?
+  postponeReason String?
 
   @@index([farmId, status, dueAt])
   @@index([assigneeId, status, dueAt])

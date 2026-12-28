@@ -144,6 +144,68 @@ describe('Service tasks (bout en bout, vraie base PostgreSQL)', () => {
     });
   });
 
+  describe('envoi pour validation, refus et report', () => {
+    const send = (id: string, who: string, body: Record<string, unknown> = {}) => api().post(`${V}/tasks/${id}/complete`).set(as(who)).send(body);
+    const review = (id: string, who: string, body: Record<string, unknown>) => api().post(`${V}/tasks/${id}/review`).set(as(who)).send(body);
+
+    it('exige une preuve d\u2019un agent, puis attend la validation', async () => {
+      const t = (await create({ assigneeId: agent, proofRequired: true }).expect(201)).body;
+      expect(t.proofRequired).toBe(true);
+      expect((await send(t.id, agent).expect(422)).body.code).toBe('TASK_PROOF_REQUIRED');
+      const sent = await send(t.id, agent, { proof: { note: 'Fait', kg: 12.5, temp: 27 } }).expect(200);
+      expect(sent.body.task).toMatchObject({ status: 'SUBMITTED', proof: { note: 'Fait', kg: 12.5, temp: 27 }, completedAt: null });
+      expect((await send(t.id, agent, { proof: { note: 'bis' } }).expect(409)).body.code).toBe('TASK_NOT_OPEN');
+      expect((await review(t.id, agent, { decision: 'approve' }).expect(403)).body.code).toBe('TASK_NOT_ALLOWED');
+      const ok = await review(t.id, sup, { decision: 'approve', comment: 'Merci' }).expect(200);
+      expect(ok.body.task).toMatchObject({ status: 'DONE', completedBy: agent, reviewComment: 'Merci' });
+      expect((await review(t.id, sup, { decision: 'approve' }).expect(409)).body.code).toBe('TASK_NOT_PENDING');
+    });
+    it('laisse un responsable terminer directement, sans preuve', async () => {
+      const t = (await create({ assigneeId: sup, proofRequired: true }).expect(201)).body;
+      expect((await send(t.id, sup).expect(200)).body.task.status).toBe('DONE');
+    });
+    it('refuse avec un motif obligatoire ; l\u2019agent refait et renvoie', async () => {
+      const t = (await create({ assigneeId: agent, proofRequired: true }).expect(201)).body;
+      await send(t.id, agent, { proof: { note: 'Fait' } }).expect(200);
+      await review(t.id, owner, { decision: 'reject' }).expect(400);
+      const rej = await review(t.id, owner, { decision: 'reject', comment: 'Photo floue' }).expect(200);
+      expect(rej.body.task).toMatchObject({ status: 'REJECTED', reviewComment: 'Photo floue' });
+      const list = await api().get(`${V}/tasks?farmId=${farm}&status=TODO`).set(as(agent)).expect(200);
+      expect(list.body.items.map((x: { id: string }) => x.id)).toContain(t.id);
+      await send(t.id, agent, { proof: { note: 'Refait', photo: 'data:image/jpeg;base64,AAAA' } }).expect(200);
+      expect((await review(t.id, owner, { decision: 'approve' }).expect(200)).body.task.status).toBe('DONE');
+    });
+    it('crée la prochaine occurrence seulement à la validation', async () => {
+      const t = (await create({ assigneeId: agent, proofRequired: true, recurrence: 'DAILY', dueAt: hours(2) }).expect(201)).body;
+      await send(t.id, agent, { proof: { note: 'ok' } }).expect(200);
+      expect(await prisma.task.count()).toBe(1);
+      const ok = await review(t.id, owner, { decision: 'approve' }).expect(200);
+      expect(ok.body.next).toMatchObject({ status: 'TODO', proofRequired: true, assignee: { id: agent } });
+      expect(await prisma.task.count()).toBe(2);
+    });
+    it('traite une demande de report : acceptée, l\u2019échéance change ; refusée, elle reste', async () => {
+      const due = hours(3); const later = hours(6);
+      const a = (await create({ assigneeId: agent, dueAt: due }).expect(201)).body;
+      const b = (await create({ assigneeId: agent, dueAt: due }).expect(201)).body;
+      await api().post(`${V}/tasks/${a.id}/postpone`).set(as(agent)).send({ reason: 'x', newDueAt: later }).expect(400);
+      const asked = await api().post(`${V}/tasks/${a.id}/postpone`).set(as(agent)).send({ reason: 'Pluie forte', newDueAt: later }).expect(200);
+      expect(asked.body).toMatchObject({ status: 'POSTPONE_REQUESTED', postponeReason: 'Pluie forte', requestedDueAt: later });
+      expect((await api().patch(`${V}/tasks/${a.id}`).set(as(owner)).send({ title: 'Autre' }).expect(409)).body.code).toBe('TASK_NOT_OPEN');
+      expect((await review(a.id, sup, { decision: 'approve' }).expect(200)).body.task).toMatchObject({ status: 'TODO', dueAt: later, requestedDueAt: null });
+      await api().post(`${V}/tasks/${b.id}/postpone`).set(as(agent)).send({ reason: 'Fatigué', newDueAt: later }).expect(200);
+      expect((await review(b.id, sup, { decision: 'reject', comment: 'Non, c\u2019est urgent' }).expect(200)).body.task).toMatchObject({ status: 'TODO', dueAt: due, reviewComment: 'Non, c\u2019est urgent' });
+    });
+    it('écrit les événements du circuit de validation', async () => {
+      const t = (await create({ assigneeId: agent, proofRequired: true }).expect(201)).body;
+      await send(t.id, agent, { proof: { note: 'Fait' } }).expect(200);
+      await review(t.id, owner, { decision: 'reject', comment: 'Refaire' }).expect(200);
+      await api().post(`${V}/tasks/${t.id}/postpone`).set(as(agent)).send({ reason: 'Pluie', newDueAt: hours(9) }).expect(200);
+      await review(t.id, owner, { decision: 'approve' }).expect(200);
+      const types = (await prisma.outboxEvent.findMany({ orderBy: { createdAt: 'asc' } })).map((e) => e.type);
+      expect(types).toEqual(['tasks.task.created', 'tasks.task.assigned', 'tasks.task.submitted', 'tasks.task.rejected', 'tasks.task.postpone_requested', 'tasks.task.postpone_decided']);
+    });
+  });
+
   describe('listes, filtres et compteurs', () => {
     it('filtre par statut, retard, catégorie et lot, et compte', async () => {
       await create({ title: 'En retard', dueAt: hours(-3), category: 'CLEANING' }).expect(201);

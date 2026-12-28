@@ -73,6 +73,8 @@ export const TasksErrorCode = {
   AssigneeNotInFarm: 'ASSIGNEE_NOT_IN_FARM',
   BatchNotInFarm: 'BATCH_NOT_IN_FARM',
   NotAllowed: 'TASK_NOT_ALLOWED',
+  ProofRequired: 'TASK_PROOF_REQUIRED',
+  NotPending: 'TASK_NOT_PENDING',
 } as const;
 
 export const HealthErrorCode = {

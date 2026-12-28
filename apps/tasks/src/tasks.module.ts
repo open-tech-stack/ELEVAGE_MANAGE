@@ -6,7 +6,7 @@ import { SecurityModule } from '@elevage/security';
 import { TASKS_CONFIG, TasksConfig } from './config/tasks.config';
 import { TaskMapper } from './application/mappers';
 import { TaskAccess } from './application/services/task-access.service';
-import { CancelTaskUseCase, CompleteTaskUseCase, CreateTaskUseCase, DeleteTaskUseCase, GetSummaryUseCase, GetTaskUseCase, ListMyTasksUseCase, ListTasksUseCase, UpdateTaskUseCase } from './application/use-cases/task.use-cases';
+import { CancelTaskUseCase, CompleteTaskUseCase, CreateTaskUseCase, DeleteTaskUseCase, GetSummaryUseCase, GetTaskUseCase, ListMyTasksUseCase, ListTasksUseCase, RequestPostponeUseCase, ReviewTaskUseCase, UpdateTaskUseCase } from './application/use-cases/task.use-cases';
 import { EntitlementsPort, FarmPort, TaskRepository } from './domain/ports/ports';
 import { HttpEntitlementsClient, HttpFarmClient } from './infrastructure/clients/http-farm.client';
 import { FarmEventsConsumer } from './infrastructure/consumers/farm-events.consumer';
@@ -17,7 +17,7 @@ import { PrismaService } from './infrastructure/prisma/prisma.service';
 import { UuidV7Generator } from './infrastructure/uuid-v7.generator';
 import { TasksController } from './presentation/controllers/tasks.controller';
 
-const USE_CASES = [CreateTaskUseCase, UpdateTaskUseCase, CompleteTaskUseCase, CancelTaskUseCase, DeleteTaskUseCase, GetTaskUseCase, ListTasksUseCase, ListMyTasksUseCase, GetSummaryUseCase];
+const USE_CASES = [CreateTaskUseCase, UpdateTaskUseCase, CompleteTaskUseCase, CancelTaskUseCase, DeleteTaskUseCase, GetTaskUseCase, ListTasksUseCase, ListMyTasksUseCase, GetSummaryUseCase, RequestPostponeUseCase, ReviewTaskUseCase];
 
 @Module({})
 export class TasksModule implements NestModule {

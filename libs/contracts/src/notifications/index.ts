@@ -1,6 +1,6 @@
 export const NotificationKind = {
   PaymentVerified: 'PAYMENT_VERIFIED', PaymentRejected: 'PAYMENT_REJECTED', SubscriptionExpiring: 'SUBSCRIPTION_EXPIRING', SubscriptionExpired: 'SUBSCRIPTION_EXPIRED',
-  TaskAssigned: 'TASK_ASSIGNED', IncidentHigh: 'INCIDENT_HIGH', AddedToFarm: 'ADDED_TO_FARM',
+  TaskAssigned: 'TASK_ASSIGNED', TaskSubmitted: 'TASK_SUBMITTED', TaskReviewed: 'TASK_REVIEWED', IncidentHigh: 'INCIDENT_HIGH', AddedToFarm: 'ADDED_TO_FARM',
 } as const;
 export type NotificationKind = (typeof NotificationKind)[keyof typeof NotificationKind];
 

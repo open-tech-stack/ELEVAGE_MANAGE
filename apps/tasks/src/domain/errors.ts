@@ -8,3 +8,5 @@ export class BatchNotInFarmError extends DomainError { constructor() { super(Tas
 export class TaskNotAllowedError extends ForbiddenError { constructor() { super('Action réservée au propriétaire et aux superviseurs', TasksErrorCode.NotAllowed); } }
 export class FarmNotFoundError extends DomainError { constructor() { super(FarmsErrorCode.FarmNotFound, 'Ferme introuvable', 404); } }
 export class SubscriptionLockedError extends ForbiddenError { constructor(state: string) { super('Abonnement non actif : consultation seulement', FarmsErrorCode.SubscriptionLocked, { state }); } }
+export class TaskProofRequiredError extends DomainError { constructor() { super(TasksErrorCode.ProofRequired, 'Une preuve est demandée : photo, mesure ou commentaire', 422); } }
+export class TaskNotPendingError extends DomainError { constructor() { super(TasksErrorCode.NotPending, 'Cette tâche n\u2019attend aucune décision', 409); } }

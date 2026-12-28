@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Clock, IdGenerator } from '@elevage/common';
-import type { Page, TaskCategory, TaskPriority, TaskRecurrence } from '@elevage/contracts';
+import type { Page, TaskCategory, TaskPriority, TaskProof, TaskRecurrence } from '@elevage/contracts';
 import { TaskNotAllowedError, TaskNotFoundError } from '../../domain/errors';
 import { PageRequest, TaskFilter, TaskRepository } from '../../domain/ports/ports';
 import { Task } from '../../domain/task.entity';
@@ -14,12 +14,12 @@ export interface Caller { userId: string; bearer: string }
 export class CreateTaskUseCase {
   constructor(private readonly access: TaskAccess, private readonly tasks: TaskRepository, private readonly ids: IdGenerator, private readonly clock: Clock, private readonly mapper: TaskMapper) {}
 
-  async execute(c: Caller & { farmId: string; title: string; description?: string | null; category: TaskCategory; priority?: TaskPriority; dueAt: Date; recurrence?: TaskRecurrence; batchId?: string | null; assigneeId?: string | null }): Promise<TaskView> {
+  async execute(c: Caller & { farmId: string; title: string; description?: string | null; category: TaskCategory; priority?: TaskPriority; dueAt: Date; recurrence?: TaskRecurrence; batchId?: string | null; assigneeId?: string | null; proofRequired?: boolean }): Promise<TaskView> {
     const farm = await this.access.manager(c.farmId, c.bearer);
     await this.access.writable(farm.ownerId);
     if (c.batchId) await this.access.batch(farm, c.batchId, c.bearer);
     const assignee = c.assigneeId ? await this.access.assignee(farm, c.assigneeId, c.bearer) : null;
-    const task = Task.create({ id: this.ids.next(), farmId: farm.farmId, ownerId: farm.ownerId, batchId: c.batchId, title: c.title, description: c.description, category: c.category, priority: c.priority, assignee, dueAt: c.dueAt, recurrence: c.recurrence, createdBy: c.userId, now: this.clock.now() });
+    const task = Task.create({ id: this.ids.next(), farmId: farm.farmId, ownerId: farm.ownerId, batchId: c.batchId, title: c.title, description: c.description, category: c.category, priority: c.priority, assignee, dueAt: c.dueAt, recurrence: c.recurrence, proofRequired: c.proofRequired, createdBy: c.userId, now: this.clock.now() });
     await this.tasks.save(task);
     return this.mapper.view(task);
   }
@@ -29,27 +29,57 @@ export class CreateTaskUseCase {
 export class UpdateTaskUseCase {
   constructor(private readonly access: TaskAccess, private readonly tasks: TaskRepository, private readonly clock: Clock, private readonly mapper: TaskMapper) {}
 
-  async execute(c: Caller & { taskId: string; title?: string; description?: string | null; category?: TaskCategory; priority?: TaskPriority; dueAt?: Date; recurrence?: TaskRecurrence; batchId?: string | null; assigneeId?: string | null }): Promise<TaskView> {
+  async execute(c: Caller & { taskId: string; title?: string; description?: string | null; category?: TaskCategory; priority?: TaskPriority; dueAt?: Date; recurrence?: TaskRecurrence; batchId?: string | null; assigneeId?: string | null; proofRequired?: boolean }): Promise<TaskView> {
     const { task, farm } = await this.access.visibleTask(c.taskId, c.userId, c.bearer);
     if (farm.myRole === 'AGENT') throw new TaskNotAllowedError();
     await this.access.writable(farm.ownerId);
     if (c.batchId) await this.access.batch(farm, c.batchId, c.bearer);
     const assignee = c.assigneeId === undefined ? undefined : c.assigneeId === null ? null : await this.access.assignee(farm, c.assigneeId, c.bearer);
-    task.update({ title: c.title, description: c.description, category: c.category, priority: c.priority, dueAt: c.dueAt, recurrence: c.recurrence, batchId: c.batchId, assignee }, c.userId, this.clock.now());
+    task.update({ title: c.title, description: c.description, category: c.category, priority: c.priority, dueAt: c.dueAt, recurrence: c.recurrence, batchId: c.batchId, assignee, proofRequired: c.proofRequired }, c.userId, this.clock.now());
     await this.tasks.save(task);
     return this.mapper.view(task);
   }
 }
 
-/** L'assigné, un superviseur ou le propriétaire termine la tâche. Une tâche répétée crée sa prochaine occurrence. */
+/** L'assigné, un superviseur ou le propriétaire fait la tâche. Si une preuve est demandée, l'envoi d'un agent attend la validation. Une tâche répétée crée sa prochaine occurrence à la fin. */
 @Injectable()
 export class CompleteTaskUseCase {
   constructor(private readonly access: TaskAccess, private readonly tasks: TaskRepository, private readonly ids: IdGenerator, private readonly clock: Clock, private readonly mapper: TaskMapper) {}
 
-  async execute(c: Caller & { taskId: string; note?: string | null }): Promise<{ task: TaskView; next: TaskView | null }> {
+  async execute(c: Caller & { taskId: string; note?: string | null; proof?: TaskProof | null }): Promise<{ task: TaskView; next: TaskView | null }> {
     const { task, farm } = await this.access.visibleTask(c.taskId, c.userId, c.bearer);
     await this.access.writable(farm.ownerId);
-    const next = task.complete({ by: c.userId, note: c.note, now: this.clock.now(), nextId: this.ids.next() });
+    const next = task.complete({ by: c.userId, byManager: farm.myRole !== 'AGENT', note: c.note, proof: c.proof, now: this.clock.now(), nextId: this.ids.next() });
+    await this.tasks.save(...(next ? [task, next] : [task]));
+    return { task: this.mapper.view(task), next: next ? this.mapper.view(next) : null };
+  }
+}
+
+/** L'agent demande de décaler une tâche à faire. */
+@Injectable()
+export class RequestPostponeUseCase {
+  constructor(private readonly access: TaskAccess, private readonly tasks: TaskRepository, private readonly clock: Clock, private readonly mapper: TaskMapper) {}
+  async execute(c: Caller & { taskId: string; reason: string; newDueAt: Date }): Promise<TaskView> {
+    const { task, farm } = await this.access.visibleTask(c.taskId, c.userId, c.bearer);
+    await this.access.writable(farm.ownerId);
+    task.requestPostpone({ by: c.userId, reason: c.reason, newDueAt: c.newDueAt, now: this.clock.now() });
+    await this.tasks.save(task);
+    return this.mapper.view(task);
+  }
+}
+
+/** Le responsable tranche : valider ou refuser une tâche envoyée, accepter ou refuser un report. */
+@Injectable()
+export class ReviewTaskUseCase {
+  constructor(private readonly access: TaskAccess, private readonly tasks: TaskRepository, private readonly ids: IdGenerator, private readonly clock: Clock, private readonly mapper: TaskMapper) {}
+  async execute(c: Caller & { taskId: string; approve: boolean; comment?: string | null }): Promise<{ task: TaskView; next: TaskView | null }> {
+    const { task, farm } = await this.access.visibleTask(c.taskId, c.userId, c.bearer);
+    if (farm.myRole === 'AGENT') throw new TaskNotAllowedError();
+    await this.access.writable(farm.ownerId);
+    const now = this.clock.now();
+    let next: Task | null = null;
+    if (task.snapshot.status === 'POSTPONE_REQUESTED') task.decidePostpone({ by: c.userId, approve: c.approve, comment: c.comment, now });
+    else next = task.reviewSubmission({ by: c.userId, approve: c.approve, comment: c.comment, now, nextId: this.ids.next() });
     await this.tasks.save(...(next ? [task, next] : [task]));
     return { task: this.mapper.view(task), next: next ? this.mapper.view(next) : null };
   }

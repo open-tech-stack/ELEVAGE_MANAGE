@@ -4,10 +4,10 @@ import type { Request } from 'express';
 import { Principal } from '@elevage/contracts';
 import { CurrentPrincipal } from '@elevage/security';
 import {
-  CancelTaskUseCase, CompleteTaskUseCase, CreateTaskUseCase, DeleteTaskUseCase, GetSummaryUseCase, GetTaskUseCase, ListMyTasksUseCase, ListTasksUseCase, UpdateTaskUseCase,
+  CancelTaskUseCase, CompleteTaskUseCase, CreateTaskUseCase, DeleteTaskUseCase, GetSummaryUseCase, GetTaskUseCase, ListMyTasksUseCase, ListTasksUseCase, RequestPostponeUseCase, ReviewTaskUseCase, UpdateTaskUseCase,
 } from '../../application/use-cases/task.use-cases';
 import { ApiErrorDto } from '../dto/error.dto';
-import { CompleteTaskDto, CompletedTaskDto, CreateTaskDto, ListTasksQueryDto, MyTasksQueryDto, SummaryQueryDto, TaskDto, TaskPageDto, TaskSummaryDto, UpdateTaskDto } from '../dto/tasks.dto';
+import { CompleteTaskDto, CompletedTaskDto, CreateTaskDto, ListTasksQueryDto, MyTasksQueryDto, PostponeTaskDto, ReviewTaskDto, SummaryQueryDto, TaskDto, TaskPageDto, TaskSummaryDto, UpdateTaskDto } from '../dto/tasks.dto';
 
 const bearerOf = (req: Request): string => (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
 const date = (v?: string) => (v ? new Date(v) : undefined);
@@ -20,6 +20,7 @@ export class TasksController {
   constructor(
     private readonly create: CreateTaskUseCase, private readonly update: UpdateTaskUseCase, private readonly complete: CompleteTaskUseCase, private readonly cancel: CancelTaskUseCase,
     private readonly remove: DeleteTaskUseCase, private readonly get: GetTaskUseCase, private readonly list: ListTasksUseCase, private readonly mine: ListMyTasksUseCase, private readonly summary: GetSummaryUseCase,
+    private readonly postpone: RequestPostponeUseCase, private readonly review: ReviewTaskUseCase,
   ) {}
 
   @Post()
@@ -63,7 +64,21 @@ export class TasksController {
   @ApiOperation({ summary: 'Terminer une tâche', description: 'Par son responsable, un superviseur ou le propriétaire. Une tâche répétée crée sa prochaine occurrence (les échéances manquées sont sautées).' })
   @ApiOkResponse({ type: CompletedTaskDto })
   doComplete(@Param('taskId', ParseUUIDPipe) taskId: string, @Body() dto: CompleteTaskDto, @CurrentPrincipal() p: Principal, @Req() req: Request): Promise<CompletedTaskDto> {
-    return this.complete.execute({ userId: p.userId, bearer: bearerOf(req), taskId, note: dto.note });
+    return this.complete.execute({ userId: p.userId, bearer: bearerOf(req), taskId, note: dto.note, proof: dto.proof });
+  }
+
+  @Post(':taskId/postpone') @HttpCode(200)
+  @ApiOperation({ summary: 'Demander le report d\u2019une tâche à faire', description: 'Le responsable acceptera ou refusera via `/review`.' })
+  @ApiOkResponse({ type: TaskDto })
+  doPostpone(@Param('taskId', ParseUUIDPipe) taskId: string, @Body() dto: PostponeTaskDto, @CurrentPrincipal() p: Principal, @Req() req: Request): Promise<TaskDto> {
+    return this.postpone.execute({ userId: p.userId, bearer: bearerOf(req), taskId, reason: dto.reason, newDueAt: new Date(dto.newDueAt) });
+  }
+
+  @Post(':taskId/review') @HttpCode(200)
+  @ApiOperation({ summary: 'Valider ou refuser (propriétaire ou superviseur)', description: 'Sur une tâche envoyée : valider la termine, refuser la renvoie à faire avec un motif. Sur une demande de report : accepter décale l\u2019échéance, refuser la garde.' })
+  @ApiOkResponse({ type: CompletedTaskDto })
+  doReview(@Param('taskId', ParseUUIDPipe) taskId: string, @Body() dto: ReviewTaskDto, @CurrentPrincipal() p: Principal, @Req() req: Request): Promise<CompletedTaskDto> {
+    return this.review.execute({ userId: p.userId, bearer: bearerOf(req), taskId, approve: dto.decision === 'approve', comment: dto.comment });
   }
 
   @Post(':taskId/cancel') @HttpCode(200)
