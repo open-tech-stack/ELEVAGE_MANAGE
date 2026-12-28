@@ -78,10 +78,20 @@ req POST /tasks "$OWNER" "{\"farmId\":\"$FARM\",\"title\":\"Nourrir le lot\",\"c
 wait_for "l'agent est prévenu de la tâche (tasks → notifications)" bash -c "curl -s $G/notifications -H 'Authorization: Bearer $AGENT' | jq -e '.items|map(select(.kind==\"TASK_ASSIGNED\"))|length==1'"
 req GET /tasks/mine "$AGENT"; check "l'agent voit sa tâche" "$(echo "$BODY" | j '.items|length')" 1
 req POST "/tasks/$TASK/complete" "$AGENT" '{}'; check "l'agent termine la tâche" "$CODE" 200
+SUP_PHONE="73$(printf %06d $((RANDOM*30+RANDOM%30)))"
+req POST "/farms/$FARM/members" "$OWNER" "{\"name\":\"Awa Superviseur\",\"phone\":\"$SUP_PHONE\",\"role\":\"SUPERVISOR\",\"remuneration\":{\"amount\":60000,\"period\":\"MONTHLY\"}}"; check "ajout d'un superviseur" "$CODE" 201
+SUP=$(tok "$SUP_PHONE" "$(echo "$BODY" | j .accessCode)")
+req POST /tasks "$OWNER" "{\"farmId\":\"$FARM\",\"title\":\"Peser le lot\",\"category\":\"WEIGHING\",\"dueAt\":\"2026-12-30T09:00:00.000Z\",\"assigneeId\":\"$AGENT_ID\",\"proofRequired\":true}"; PTASK=$(echo "$BODY" | j .id)
+req POST "/tasks/$PTASK/complete" "$AGENT" '{}'; check "sans preuve, l'agent ne peut pas envoyer" "$CODE" 422
+req POST "/tasks/$PTASK/complete" "$AGENT" '{"proof":{"note":"Pesé","count":20,"totalKg":30}}'; check "l'agent envoie la tâche avec preuve" "$(echo "$BODY" | j .task.status)" SUBMITTED
+wait_for "le superviseur est prévenu de la tâche à valider (tasks → farms → notifications)" bash -c "curl -s $G/notifications -H 'Authorization: Bearer $SUP' | jq -e '.items|map(select(.kind==\"TASK_SUBMITTED\"))|length==1'"
+wait_for "le propriétaire aussi" bash -c "curl -s $G/notifications -H 'Authorization: Bearer $OWNER' | jq -e '.items|map(select(.kind==\"TASK_SUBMITTED\"))|length==1'"
+req POST "/tasks/$PTASK/review" "$SUP" '{"decision":"approve"}'; check "le superviseur valide" "$(echo "$BODY" | j .task.status)" DONE
+req GET "/internal/farms/$FARM/managers" "$OWNER"; check "l'interne n'est pas exposé par la passerelle" "$CODE" 404
 req POST /health/incidents "$AGENT" "{\"farmId\":\"$FARM\",\"category\":\"SYMPTOM\",\"severity\":\"HIGH\",\"title\":\"Poussins abattus\",\"batchId\":\"$BATCH\",\"affectedCount\":20}"; check "l'agent signale un incident grave (health → farms)" "$CODE" 201
 wait_for "le propriétaire est prévenu (health → notifications)" bash -c "curl -s $G/notifications -H 'Authorization: Bearer $OWNER' | jq -e '.items|map(select(.kind==\"INCIDENT_HIGH\"))|length==1'"
 req POST /health/care "$OWNER" "{\"farmId\":\"$FARM\",\"kind\":\"TREATMENT\",\"productName\":\"Produit saisi par l'éleveur\",\"withdrawalDays\":7,\"batchId\":\"$BATCH\"}"; check "soin saisi avec délai d'attente" "$CODE" 201
-wait_for "analytics a compté les événements (tous services → analytics)" bash -c "curl -s '$G/analytics/farms/$FARM/activity' -H 'Authorization: Bearer $OWNER' | jq -e '.progress.tasksCreated==1 and .progress.tasksCompleted==1 and .progress.incidentsReported==1 and .progress.careRecorded==1'"
+wait_for "analytics a compté les événements (tous services → analytics)" bash -c "curl -s '$G/analytics/farms/$FARM/activity' -H 'Authorization: Bearer $OWNER' | jq -e '.progress.tasksCreated==2 and .progress.tasksCompleted==2 and .progress.incidentsReported==1 and .progress.careRecorded==1'"
 req GET /analytics/overview "$ADMIN"; check "indicateurs de la plateforme" "$(echo "$BODY" | j '.kpis.farmsCreated>=1')" true
 
 echo; echo "▶ 4. Finances, guides, droits (finance → health/billing/farms, content → farms)"

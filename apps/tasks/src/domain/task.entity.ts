@@ -62,13 +62,13 @@ export class Task {
    * L'agent « fait » la tâche. Si une preuve est demandée, la tâche part en validation (SUBMITTED) ;
    * sinon, et toujours pour un responsable, elle est terminée. Une tâche répétée renvoie alors sa prochaine occurrence.
    */
-  complete(i: { by: string; byManager: boolean; note?: string | null; proof?: TaskProof | null; now: Date; nextId: string }): Task | null {
+  complete(i: { by: string; byManager: boolean; managerIds?: string[]; note?: string | null; proof?: TaskProof | null; now: Date; nextId: string }): Task | null {
     this.assertOpen();
     const proof = Task.proof(i.proof, i.note);
     if (!i.byManager && this.props.proofRequired) {
       if (!proof) throw new TaskProofRequiredError();
       this.props.status = 'SUBMITTED'; this.props.proof = proof; this.props.reviewComment = null; this.props.completedBy = i.by; this.props.completionNote = proof.note ?? null; this.props.updatedAt = i.now;
-      this.facts.push({ type: TaskEvents.Submitted, payload: this.eventPayload(), actorId: i.by });
+      this.facts.push({ type: TaskEvents.Submitted, payload: { ...this.eventPayload(), managerIds: i.managerIds ?? [this.props.ownerId] }, actorId: i.by });
       return null;
     }
     if (proof) this.props.proof = proof;
@@ -88,12 +88,12 @@ export class Task {
   }
 
   /** L'agent demande de décaler l'échéance ; le responsable décidera. */
-  requestPostpone(i: { by: string; reason: string; newDueAt: Date; now: Date }): void {
+  requestPostpone(i: { by: string; managerIds?: string[]; reason: string; newDueAt: Date; now: Date }): void {
     this.assertOpen();
     const reason = i.reason.trim();
     if (reason.length < 2 || reason.length > 300) throw new ValidationError('Le motif doit avoir de 2 à 300 caractères');
     this.props.status = 'POSTPONE_REQUESTED'; this.props.postponeReason = reason; this.props.requestedDueAt = Task.date(i.newDueAt); this.props.reviewComment = null; this.props.updatedAt = i.now;
-    this.facts.push({ type: TaskEvents.PostponeRequested, payload: { ...this.eventPayload(), reason, requestedDueAt: i.newDueAt.toISOString() }, actorId: i.by });
+    this.facts.push({ type: TaskEvents.PostponeRequested, payload: { ...this.eventPayload(), managerIds: i.managerIds ?? [this.props.ownerId], reason, requestedDueAt: i.newDueAt.toISOString() }, actorId: i.by });
   }
 
   /** Accepter le report change l'échéance ; refuser remet la tâche à faire à son heure d'origine. */

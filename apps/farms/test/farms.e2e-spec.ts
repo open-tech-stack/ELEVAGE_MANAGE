@@ -96,6 +96,16 @@ describe('Service farms (bout en bout, vraie base PostgreSQL)', () => {
       expect(list.body[0].accessCode).toBeUndefined();
     });
 
+    it('donne aux autres services les responsables de la ferme : propriétaire et superviseurs actifs, pas les agents', async () => {
+      const f = await createFarm().expect(201);
+      const sup = (await addMember(f.body.id, { role: 'SUPERVISOR', phone: '70555555' }).expect(201)).body.member;
+      await addMember(f.body.id, { role: 'AGENT', phone: '70666666' }).expect(201);
+      await api().get(`${V}/internal/farms/${f.body.id}/managers`).expect(403);
+      const r = await api().get(`${V}/internal/farms/${f.body.id}/managers`).set('x-internal-key', 'cle-de-test-interne-0123456789').expect(200);
+      expect(r.body).toEqual({ ownerId: owner, managerIds: [owner, sup.userId] });
+      await api().get(`${V}/internal/farms/${randomUUID()}/managers`).set('x-internal-key', 'cle-de-test-interne-0123456789').expect(404);
+    });
+
     it('exige la rémunération et la valide', async () => {
       const f = await createFarm().expect(201);
       await addMember(f.body.id, { remuneration: undefined }).expect(400);

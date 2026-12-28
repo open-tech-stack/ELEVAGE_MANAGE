@@ -42,6 +42,11 @@ export class TaskAccess {
     return { id: m.userId, name: m.name };
   }
 
+  /** Qui doit être prévenu d'une tâche à valider. Si farms ne répond pas, on prévient au moins le propriétaire : l'envoi de l'agent n'échoue pas pour autant. */
+  async managers(farm: FarmAccessInfo): Promise<string[]> {
+    try { return await this.farms.managerIds(farm.farmId); } catch { return [farm.ownerId]; }
+  }
+
   async batch(farm: FarmAccessInfo, batchId: string, bearer: string): Promise<void> {
     if (!(await this.farms.batchIds(farm.farmId, bearer)).includes(batchId)) throw new BatchNotInFarmError();
   }

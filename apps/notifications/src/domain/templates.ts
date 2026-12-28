@@ -2,6 +2,10 @@ import { BillingEvents, FarmEvents, HealthEvents, NotificationKind, TaskEvents, 
 import type { NotificationDraft } from './notification.entity';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const managersOf = (p: Record<string, unknown>, actorId: string | null | undefined): string[] => {
+  const ids = Array.isArray(p.managerIds) ? p.managerIds.filter((x): x is string => typeof x === 'string') : p.ownerId ? [str(p.ownerId)] : [];
+  return [...new Set(ids)].filter((id) => id !== actorId);
+};
 const day = (iso: string): string => iso.slice(0, 10);
 
 /**
@@ -24,11 +28,11 @@ export function draftsFor(event: DomainEvent): NotificationDraft[] {
       return p.ownerId ? [{ userId: str(p.ownerId), kind: NotificationKind.SubscriptionExpired, title: 'Abonnement expiré', body: 'Votre abonnement a expiré : vos fermes sont en lecture seule. Renouvelez-le pour reprendre la saisie.', data: { endsAt: p.endsAt }, sms: 'Élevage Manager : votre abonnement a expiré, vos fermes sont en lecture seule. Renouvelez-le pour reprendre.' }] : [];
     case TaskEvents.Assigned:
       return p.assigneeId && p.assigneeId !== event.actorId ? [{ userId: str(p.assigneeId), kind: NotificationKind.TaskAssigned, title: 'Nouvelle tâche', body: `${str(p.title)} : à faire avant le ${day(str(p.dueAt))}.`, data: { taskId: p.taskId, farmId: p.farmId } }] : [];
-    // Le propriétaire est prévenu ; les superviseurs voient les validations en attente dans l\u2019application.
+    // Propriétaire et superviseurs actifs : tous ceux qui peuvent valider.
     case TaskEvents.Submitted:
-      return p.ownerId && p.ownerId !== event.actorId ? [{ userId: str(p.ownerId), kind: NotificationKind.TaskSubmitted, title: 'Tâche à valider', body: `${str(p.title)} attend votre validation.`, data: { taskId: p.taskId, farmId: p.farmId } }] : [];
+      return managersOf(p, event.actorId).map((userId) => ({ userId, kind: NotificationKind.TaskSubmitted, title: 'Tâche à valider', body: `${str(p.title)} attend votre validation.`, data: { taskId: p.taskId, farmId: p.farmId } }));
     case TaskEvents.PostponeRequested:
-      return p.ownerId && p.ownerId !== event.actorId ? [{ userId: str(p.ownerId), kind: NotificationKind.TaskSubmitted, title: 'Report demandé', body: `${str(p.title)} : ${str(p.reason)}`, data: { taskId: p.taskId, farmId: p.farmId } }] : [];
+      return managersOf(p, event.actorId).map((userId) => ({ userId, kind: NotificationKind.TaskSubmitted, title: 'Report demandé', body: `${str(p.title)} : ${str(p.reason)}`, data: { taskId: p.taskId, farmId: p.farmId } }));
     case TaskEvents.Rejected:
       return p.assigneeId && p.assigneeId !== event.actorId ? [{ userId: str(p.assigneeId), kind: NotificationKind.TaskReviewed, title: 'Tâche à refaire', body: `${str(p.title)} : ${str(p.comment)}`, data: { taskId: p.taskId, farmId: p.farmId } }] : [];
     case TaskEvents.PostponeDecided:

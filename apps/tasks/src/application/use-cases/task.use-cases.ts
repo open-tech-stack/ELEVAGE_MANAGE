@@ -49,7 +49,8 @@ export class CompleteTaskUseCase {
   async execute(c: Caller & { taskId: string; note?: string | null; proof?: TaskProof | null }): Promise<{ task: TaskView; next: TaskView | null }> {
     const { task, farm } = await this.access.visibleTask(c.taskId, c.userId, c.bearer);
     await this.access.writable(farm.ownerId);
-    const next = task.complete({ by: c.userId, byManager: farm.myRole !== 'AGENT', note: c.note, proof: c.proof, now: this.clock.now(), nextId: this.ids.next() });
+    const byManager = farm.myRole !== 'AGENT';
+    const next = task.complete({ by: c.userId, byManager, managerIds: byManager ? undefined : await this.access.managers(farm), note: c.note, proof: c.proof, now: this.clock.now(), nextId: this.ids.next() });
     await this.tasks.save(...(next ? [task, next] : [task]));
     return { task: this.mapper.view(task), next: next ? this.mapper.view(next) : null };
   }
@@ -62,7 +63,7 @@ export class RequestPostponeUseCase {
   async execute(c: Caller & { taskId: string; reason: string; newDueAt: Date }): Promise<TaskView> {
     const { task, farm } = await this.access.visibleTask(c.taskId, c.userId, c.bearer);
     await this.access.writable(farm.ownerId);
-    task.requestPostpone({ by: c.userId, reason: c.reason, newDueAt: c.newDueAt, now: this.clock.now() });
+    task.requestPostpone({ by: c.userId, managerIds: await this.access.managers(farm), reason: c.reason, newDueAt: c.newDueAt, now: this.clock.now() });
     await this.tasks.save(task);
     return this.mapper.view(task);
   }

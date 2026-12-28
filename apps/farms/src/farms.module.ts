@@ -21,6 +21,7 @@ import { PrismaService } from './infrastructure/prisma/prisma.service';
 import { UuidV7Generator } from './infrastructure/uuid-v7.generator';
 import { BatchesController } from './presentation/controllers/batches.controller';
 import { FarmsController } from './presentation/controllers/farms.controller';
+import { InternalFarmsController } from './presentation/controllers/internal-farms.controller';
 import { MembersController } from './presentation/controllers/members.controller';
 
 const USE_CASES = [
@@ -35,12 +36,12 @@ export class FarmsModule implements NestModule {
       module: FarmsModule,
       imports: [
         LoggingModule.forRoot('farms', config.LOG_LEVEL, config.NODE_ENV === 'development'),
-        SecurityModule.forRoot({ publicKeyBase64: config.JWT_PUBLIC_KEY }),
+        SecurityModule.forRoot({ publicKeyBase64: config.JWT_PUBLIC_KEY, internalKey: config.INTERNAL_API_KEY }),
         DiscoveryModule.forRoot({ driver: config.DISCOVERY_DRIVER, consulUrl: config.CONSUL_URL, self: config.SERVICE_PUBLIC_URL ? { name: 'farms', url: config.SERVICE_PUBLIC_URL } : undefined }),
         MessagingModule.forRoot({ driver: config.EVENT_BUS_DRIVER, redisUrl: config.REDIS_URL }),
         HealthModule.forRoot(),
       ],
-      controllers: [FarmsController, MembersController, BatchesController],
+      controllers: [FarmsController, MembersController, BatchesController, InternalFarmsController],
       providers: [
         { provide: FARMS_CONFIG, useValue: config },
         PrismaService,

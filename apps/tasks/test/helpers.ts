@@ -44,6 +44,7 @@ export class FakeFarms extends FarmPort {
     if (info.myRole === 'AGENT') throw new TaskNotAllowedError();
     return this.farms.get(farmId)!.members;
   }
+  async managerIds(farmId: string): Promise<string[]> { const f = this.farms.get(farmId); return f ? [f.ownerId, ...f.members.filter((m) => m.role === 'SUPERVISOR' && m.active).map((m) => m.userId)] : []; }
   async batchIds(farmId: string): Promise<string[]> { return this.farms.get(farmId)?.batches ?? []; }
 }
 

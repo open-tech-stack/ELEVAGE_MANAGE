@@ -195,6 +195,12 @@ describe('Service tasks (bout en bout, vraie base PostgreSQL)', () => {
       await api().post(`${V}/tasks/${b.id}/postpone`).set(as(agent)).send({ reason: 'Fatigué', newDueAt: later }).expect(200);
       expect((await review(b.id, sup, { decision: 'reject', comment: 'Non, c\u2019est urgent' }).expect(200)).body.task).toMatchObject({ status: 'TODO', dueAt: due, reviewComment: 'Non, c\u2019est urgent' });
     });
+    it('désigne dans l\u2019événement tous les responsables à prévenir, superviseur compris', async () => {
+      const t = (await create({ assigneeId: agent, proofRequired: true }).expect(201)).body;
+      await send(t.id, agent, { proof: { note: 'Fait' } }).expect(200);
+      const ev = await prisma.outboxEvent.findFirst({ where: { type: 'tasks.task.submitted' } });
+      expect((ev!.payload as { payload: { managerIds: string[] } }).payload.managerIds.sort()).toEqual([owner, sup].sort());
+    });
     it('écrit les événements du circuit de validation', async () => {
       const t = (await create({ assigneeId: agent, proofRequired: true }).expect(201)).body;
       await send(t.id, agent, { proof: { note: 'Fait' } }).expect(200);

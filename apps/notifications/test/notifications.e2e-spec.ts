@@ -28,6 +28,13 @@ describe('Service notifications (bout en bout, vraie base PostgreSQL)', () => {
   });
 
   describe('événements', () => {
+    it('prévient le propriétaire et les superviseurs d\u2019une tâche à valider, pas l\u2019agent qui l\u2019envoie', async () => {
+      const sup = randomUUID(); accounts.add(sup, { phone: '70333333' });
+      await consumer.handle(event(TaskEvents.Submitted, { taskId: randomUUID(), farmId: randomUUID(), ownerId: owner, managerIds: [owner, sup], title: 'Nourrir le lot A' }, agent));
+      await consumer.handle(event(TaskEvents.PostponeRequested, { taskId: randomUUID(), farmId: randomUUID(), ownerId: owner, managerIds: [owner, sup], title: 'Nettoyer', reason: 'Pluie' }, agent));
+      for (const id of [owner, sup]) expect((await mine(id)).items.map((n: { title: string }) => n.title).sort()).toEqual(['Report demandé', 'Tâche à valider']);
+      expect((await mine(agent)).items).toHaveLength(0);
+    });
     it('prévient l\u2019agent d\u2019une tâche assignée, jamais celui qui l\u2019a assignée à lui-même', async () => {
       await consumer.handle(task(agent));
       await consumer.handle(task(agent, agent));

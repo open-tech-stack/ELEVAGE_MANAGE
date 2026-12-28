@@ -29,6 +29,8 @@ export abstract class FarmPort {
   abstract access(farmId: string, bearer: string): Promise<FarmAccessInfo>;
   abstract members(farmId: string, bearer: string): Promise<TeamMember[]>;
   abstract batchIds(farmId: string, bearer: string): Promise<string[]>;
+  /** Propriétaire et superviseurs actifs (appel interne) : ceux qui valident. */
+  abstract managerIds(farmId: string): Promise<string[]>;
 }
 
 export abstract class EntitlementsPort { abstract get(ownerId: string): Promise<Entitlements> }

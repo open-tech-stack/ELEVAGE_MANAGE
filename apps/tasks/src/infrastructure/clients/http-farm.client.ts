@@ -33,5 +33,10 @@ export class HttpFarmClient extends FarmPort {
   async members(farmId: string, bearer: string): Promise<TeamMember[]> {
     return (await this.get<Array<{ userId: string; name: string; active: boolean }>>(`/farms/${farmId}/members`, bearer)).map((m) => ({ userId: m.userId, name: m.name, active: m.active }));
   }
+  async managerIds(farmId: string): Promise<string[]> {
+    const r = await this.http.call<{ managerIds: string[] }>(ServiceName.Farms, 'GET', `/internal/farms/${farmId}/managers`);
+    if (r.status !== 200) throw new ServiceUnavailableError('Impossible de lire les responsables', { service: ServiceName.Farms, status: r.status });
+    return r.body.managerIds;
+  }
   async batchIds(farmId: string, bearer: string): Promise<string[]> { return (await this.get<Array<{ id: string }>>(`/farms/${farmId}/batches`, bearer)).map((b) => b.id); }
 }
