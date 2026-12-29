@@ -12,6 +12,10 @@ export const mediaEnvSchema = baseEnvSchema.extend({
   STORAGE_LOCAL_DIR: z.string().default('./.storage'),
   /** Vercel Blob : jeton du store (BLOB_READ_WRITE_TOKEN). Le store doit être privé. */
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
+  /** Mode du store Blob : private (recommandé) ou public (store existant partagé). */
+  BLOB_ACCESS: z.enum(['private', 'public']).default('private'),
+  /** Dossier racine dans le store (ex. elevage-manager) : permet de partager un store avec d'autres applications. */
+  STORAGE_PREFIX: z.string().regex(/^[a-z0-9][a-z0-9/_-]*$/i).optional(),
   /** S3 compatible : par exemple l'object store de Prisma. */
   S3_ENDPOINT: z.string().optional(),
   S3_REGION: z.string().default('auto'),

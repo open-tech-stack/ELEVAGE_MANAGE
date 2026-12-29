@@ -206,6 +206,8 @@ On choisit le stockage avec `STORAGE_DRIVER`, sans toucher au code :
 |---|---|---|
 | `local` | développement, tests | `STORAGE_LOCAL_DIR` |
 | `vercel-blob` | production sur Vercel | `BLOB_READ_WRITE_TOKEN` d'un store **privé** (Vercel → Storage → Blob → Create, accès *Private*) |
+
+> **Store partagé** : `STORAGE_PREFIX=elevage-manager` range tous les fichiers dans le dossier `elevage-manager/` du store (valable pour tous les drivers), ce qui permet de réutiliser un store existant (ex. `open-numeric-media`). `BLOB_ACCESS=public` si ce store est public.
 | `s3` | object store de Prisma, Cloudflare R2, AWS S3, MinIO | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (bucket **privé**) |
 
 Envoi : `POST /api/v1/media` en `multipart/form-data` (champ `file`, plus `farmId`, `purpose`, `refType`, `refId`). Les guides, partenaires et annonces de la plateforme se publient sans `farmId`, avec un compte Contenu.

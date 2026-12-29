@@ -8,6 +8,7 @@ import { sniff } from '../../domain/file-sniffer';
 import { createStorage } from './storage.factory';
 import { LocalStorage } from './local.storage';
 import { S3Storage } from './s3.storage';
+import { PrefixedStorage } from './prefixed.storage';
 import { VercelBlobStorage } from './vercel-blob.storage';
 
 const base = { NODE_ENV: 'test', MEDIA_DATABASE_URL: 'postgresql://x/y?schema=media', JWT_PUBLIC_KEY: 'a', INTERNAL_API_KEY: 'cle-de-test-interne-0123456789' };
@@ -41,5 +42,15 @@ describe('stockage des fichiers', () => {
     expect(sniff(Buffer.from('date,montant\n2026-12-01,5000\n'), 'ventes.csv')?.contentType).toBe('text/csv');
     expect(sniff(Buffer.from('MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xff\xff'), 'virus.exe')).toBeNull();
     expect(sniff(Buffer.from('petit'), 'a.png')).toBeNull();
+  });
+});
+
+describe('PrefixedStorage', () => {
+  it('range les fichiers sous le dossier configuré', async () => {
+    const calls: string[] = [];
+    const inner = { put: async (k: string) => { calls.push('put:' + k); }, get: async (k: string) => { calls.push('get:' + k); return null; }, delete: async (k: string) => { calls.push('del:' + k); } } as never;
+    const s = new PrefixedStorage(inner, '/elevage-manager/');
+    await s.put('farm/a.png', Buffer.from('x'), 'image/png'); await s.get('farm/a.png'); await s.delete('farm/a.png');
+    expect(calls).toEqual(['put:elevage-manager/farm/a.png', 'get:elevage-manager/farm/a.png', 'del:elevage-manager/farm/a.png']);
   });
 });
