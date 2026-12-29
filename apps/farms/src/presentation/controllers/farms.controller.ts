@@ -1,7 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Principal } from '@elevage/contracts';
-import { CurrentPrincipal } from '@elevage/security';
+import { PlatformRole, Principal } from '@elevage/contracts';
+import { CurrentPrincipal, PlatformRoles } from '@elevage/security';
+import { PlatformFarmView, PlatformFarmsReader } from '../../domain/ports/platform-reader';
 import { CreateFarmUseCase, DeleteFarmUseCase, GetFarmContentProfileUseCase, GetFarmUseCase, ListMyFarmsUseCase, UpdateFarmUseCase } from '../../application/use-cases/farm.use-cases';
 import { CreateFarmDto, FarmContentProfileDto, FarmDetailDto, FarmDto, UpdateFarmDto } from '../dto/farms.dto';
 import { ApiErrorDto } from '../dto/error.dto';
@@ -14,6 +15,7 @@ export class FarmsController {
   constructor(
     private readonly create: CreateFarmUseCase, private readonly update: UpdateFarmUseCase, private readonly remove: DeleteFarmUseCase,
     private readonly list: ListMyFarmsUseCase, private readonly get: GetFarmUseCase, private readonly profile: GetFarmContentProfileUseCase,
+    private readonly platform: PlatformFarmsReader,
   ) {}
 
   @Post()
@@ -25,6 +27,11 @@ export class FarmsController {
   @ApiOperation({ summary: 'Mes fermes : celles que je possède et celles où je travaille' })
   @ApiOkResponse({ type: [FarmDto] })
   mine(@CurrentPrincipal() p: Principal): Promise<FarmDto[]> { return this.list.execute(p.userId); }
+
+  @Get('platform/all') @PlatformRoles(PlatformRole.Support, PlatformRole.Finance, PlatformRole.Content)
+  @ApiOperation({ summary: 'Toutes les fermes (console Open Numeric)', description: 'Équipe (noms et rôles) et lots, sans téléphone, salaire ni donnée financière.' })
+  @ApiOkResponse({ description: 'Liste des fermes avec équipe et lots' })
+  allFarms(): Promise<PlatformFarmView[]> { return this.platform.all(); }
 
   @Get(':farmId')
   @ApiOperation({ summary: 'Détail d\u2019une ferme avec ses effectifs' })

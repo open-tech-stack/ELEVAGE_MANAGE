@@ -14,6 +14,8 @@ import { BatchRepository, FarmRepository, MemberRepository } from './domain/port
 import { HttpAccountsClient, HttpEntitlementsClient } from './infrastructure/clients/http-peers';
 import { OutboxWriter } from './infrastructure/persistence/outbox-writer';
 import { PrismaBatchRepository } from './infrastructure/persistence/prisma-batch.repository';
+import { PlatformFarmsReader } from './domain/ports/platform-reader';
+import { PrismaPlatformFarmsReader } from './infrastructure/persistence/prisma-platform-reader';
 import { PrismaFarmRepository } from './infrastructure/persistence/prisma-farm.repository';
 import { PrismaMemberRepository } from './infrastructure/persistence/prisma-member.repository';
 import { PrismaOutboxStore } from './infrastructure/persistence/prisma-outbox.store';
@@ -48,6 +50,7 @@ export class FarmsModule implements NestModule {
         { provide: Clock, useClass: SystemClock },
         { provide: IdGenerator, useClass: UuidV7Generator },
         { provide: FarmRepository, useClass: PrismaFarmRepository },
+        { provide: PlatformFarmsReader, useClass: PrismaPlatformFarmsReader },
         { provide: MemberRepository, useClass: PrismaMemberRepository },
         { provide: BatchRepository, useClass: PrismaBatchRepository },
         { provide: PEER_OPTIONS, useValue: { internalKey: config.INTERNAL_API_KEY, timeoutMs: config.PEER_TIMEOUT_MS } },

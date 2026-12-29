@@ -8,7 +8,7 @@ import { FakeAccounts, FakeEntitlements, PRO_LIMITS, createFarmsApp, resetDataba
 const V = '/api/v1';
 
 describe('Service farms (bout en bout, vraie base PostgreSQL)', () => {
-  let app: INestApplication; let prisma: PrismaService; let ent: FakeEntitlements; let tokenFor: (id: string) => string; let accounts: FakeAccounts;
+  let app: INestApplication; let prisma: PrismaService; let ent: FakeEntitlements; let tokenFor: (id: string, plat?: string) => string; let accounts: FakeAccounts;
   const owner = randomUUID(); const other = randomUUID();
   const api = () => request(app.getHttpServer());
   const as = (id: string) => ({ Authorization: `Bearer ${tokenFor(id)}` });
@@ -83,6 +83,21 @@ describe('Service farms (bout en bout, vraie base PostgreSQL)', () => {
       expect((await api().post(`${V}/farms`).set(as(owner)).send({ name: 'A' }).expect(400)).body.code).toBe('VALIDATION_ERROR');
       await api().get(`${V}/farms`).expect(401);
       await api().get(`${V}/farms/pas-un-uuid`).set(as(owner)).expect(400);
+    });
+  });
+
+  describe('console Open Numeric', () => {
+    it('liste toutes les fermes au personnel de la plateforme, sans téléphone ni salaire', async () => {
+      const f = await createFarm().expect(201);
+      await startBatch(f.body.id).expect(201);
+      await addMember(f.body.id, { name: 'Issa', role: 'AGENT', remuneration: { amount: 20000, period: 'MONTHLY' } }).expect(201);
+      const staff = randomUUID();
+      const res = await api().get(`${V}/farms/platform/all`).set({ Authorization: `Bearer ${tokenFor(staff, 'SUPPORT')}` }).expect(200);
+      expect(res.body).toHaveLength(1);
+      expect(res.body[0]).toMatchObject({ name: 'Ferme Sawadogo', ownerId: owner, members: [{ name: 'Issa', role: 'AGENT', active: true }], batches: [{ status: 'ACTIVE' }] });
+      expect(JSON.stringify(res.body)).not.toMatch(/phone|salary|remuneration|\+226/);
+      await api().get(`${V}/farms/platform/all`).set(as(owner)).expect(403);
+      await api().get(`${V}/farms/platform/all`).expect(401);
     });
   });
 

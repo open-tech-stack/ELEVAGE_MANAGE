@@ -132,7 +132,7 @@ flowchart TD
 | 🚪 **gateway** | 3000 | Porte d'entrée unique : jeton, limitation de débit, routage, coupe-circuit, documentation Swagger assemblée |
 | 🔐 **auth** | 3001 | Comptes, connexion par code (5 erreurs = blocage 15 min), sessions, blocage de compte, console Open Numeric |
 | 💳 **billing** | 3002 | Formules, abonnement du propriétaire, paiement Orange Money (déclaration puis vérification), droits d'accès |
-| 🌾 **farms** | 3003 | Fermes (au moins une), équipe et rémunérations, lots, contenu de la ferme |
+| 🌾 **farms** | 3003 | Fermes (au moins une), équipe et rémunérations, lots, contenu de la ferme, vue d’ensemble pour la console Open Numeric |
 | 🤖 **ai-gateway** | 3004 | Assistant IA en **lecture seule** (OpenRouter gratuit), quota mensuel par formule, filtre médicament/dose |
 | ✅ **tasks** | 3005 | Tâches assignées à l'équipe : échéances, répétition, suivi |
 | 🩺 **health** | 3006 | Incidents, pertes par lot, soins et délais d'attente saisis par l'éleveur |

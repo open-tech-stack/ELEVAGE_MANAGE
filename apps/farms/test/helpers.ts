@@ -50,7 +50,7 @@ export async function createFarmsApp() {
   configureApp(app);
   await app.init();
   const jwt = new JwtService({});
-  const tokenFor = (userId: string) => jwt.sign({ sub: userId, sid: randomUUID(), plat: 'NONE' }, { privateKey, algorithm: 'RS256', expiresIn: 600 });
+  const tokenFor = (userId: string, plat = 'NONE') => jwt.sign({ sub: userId, sid: randomUUID(), plat }, { privateKey, algorithm: 'RS256', expiresIn: 600 });
   return { app, prisma: app.get(PrismaService), entitlements, accounts, tokenFor };
 }
 
