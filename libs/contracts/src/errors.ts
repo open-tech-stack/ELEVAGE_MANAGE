@@ -124,3 +124,16 @@ export const MediaErrorCode = {
   NotAllowed: 'MEDIA_NOT_ALLOWED',
   StorageUnavailable: 'MEDIA_STORAGE_UNAVAILABLE',
 } as const;
+
+export const ProductionErrorCode = {
+  BatchEventNotFound: 'BATCH_EVENT_NOT_FOUND',
+  StockItemNotFound: 'STOCK_ITEM_NOT_FOUND',
+  StockInsufficient: 'STOCK_INSUFFICIENT',
+  StockItemInUse: 'STOCK_ITEM_NAME_TAKEN',
+  BatchNotInFarm: 'BATCH_NOT_IN_FARM',
+  BatchClosed: 'BATCH_CLOSED',
+  TemplateNotFound: 'PROTOCOL_TEMPLATE_NOT_FOUND',
+  ProtocolAlreadyApplied: 'PROTOCOL_ALREADY_APPLIED',
+  ProtocolSpeciesMismatch: 'PROTOCOL_SPECIES_MISMATCH',
+  NotAllowed: 'PRODUCTION_NOT_ALLOWED',
+} as const;

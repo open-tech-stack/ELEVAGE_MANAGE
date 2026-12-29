@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vérifie que tous les services communiquent : lance les 11 services compilés (npm run build d'abord),
+# Vérifie que tous les services communiquent : lance les 12 services compilés (npm run build d'abord),
 # avec un vrai Redis pour les événements, puis déroule un parcours complet à travers la passerelle.
 # Prérequis : PostgreSQL (migrations appliquées), redis-server, jq, et les variables JWT du .env (ou /tmp/smoke.env).
 # Variables : DB (adresse PostgreSQL sans ?schema), ENV_FILE (fichier de clés JWT), REDIS_PORT.
@@ -32,7 +32,7 @@ echo "▶ Démarrage de Redis et des services"
 redis-server --port "$REDIS_PORT" --save "" --appendonly no --daemonize yes >/dev/null; sleep 1
 set -a; . "$ENV_FILE"; set +a
 export NODE_ENV=development LOG_LEVEL=warn SWAGGER_ENABLED=false DISCOVERY_DRIVER=static EVENT_BUS_DRIVER=redis REDIS_URL="redis://127.0.0.1:$REDIS_PORT" INTERNAL_API_KEY="$KEY"
-n=0; for s in AUTH:3001 BILLING:3002 FARMS:3003 AI_GATEWAY:3004 TASKS:3005 HEALTH:3006 FINANCE:3007 CONTENT:3008 NOTIFICATIONS:3009 ANALYTICS:3010 MEDIA:3011; do export "SERVICES_${s%%:*}_URL=http://127.0.0.1:${s##*:}"; done
+n=0; for s in AUTH:3001 BILLING:3002 FARMS:3003 AI_GATEWAY:3004 TASKS:3005 HEALTH:3006 FINANCE:3007 CONTENT:3008 NOTIFICATIONS:3009 ANALYTICS:3010 MEDIA:3011 PRODUCTION:3012; do export "SERVICES_${s%%:*}_URL=http://127.0.0.1:${s##*:}"; done
 run() { # run service port DBVAR schema
   env PORT="$2" "$3=$DB?schema=$4" node "dist/apps/$1/src/main.js" >"$LOGS/$1.log" 2>&1 &
 }
@@ -41,8 +41,9 @@ run billing 3002 BILLING_DATABASE_URL billing; run farms 3003 FARMS_DATABASE_URL
 run tasks 3005 TASKS_DATABASE_URL tasks; run health 3006 HEALTH_DATABASE_URL health; run finance 3007 FINANCE_DATABASE_URL finance
 run content 3008 CONTENT_DATABASE_URL content; run notifications 3009 NOTIFICATIONS_DATABASE_URL notifications; run analytics 3010 ANALYTICS_DATABASE_URL analytics
 STORAGE_DRIVER=local STORAGE_LOCAL_DIR="$LOGS/storage" run media 3011 MEDIA_DATABASE_URL media
+run production 3012 PRODUCTION_DATABASE_URL production
 PORT=3000 node dist/apps/gateway/src/main.js >"$LOGS/gateway.log" 2>&1 &
-for p in 3001 3002 3003 3004 3005 3006 3007 3008 3009 3010 3011 3000; do for _ in $(seq 1 40); do curl -s -o /dev/null "http://127.0.0.1:$p/health/live" && break; sleep 0.5; done; done
+for p in 3001 3002 3003 3004 3005 3006 3007 3008 3009 3010 3011 3012 3000; do for _ in $(seq 1 40); do curl -s -o /dev/null "http://127.0.0.1:$p/health/live" && break; sleep 0.5; done; done
 
 tok() { curl -s -X POST $G/auth/login -H 'content-type: application/json' -d "{\"phone\":\"$1\",\"code\":\"$2\"}" | j .accessToken; }
 SUF=$(( RANDOM % 9000 + 1000 ))
@@ -51,7 +52,7 @@ AGENT_PHONE="6${SUF}02"; AGENT_PHONE="${AGENT_PHONE}$((RANDOM%90+10))"; AGENT_PH
 
 echo; echo "▶ 1. Passerelle et découverte"
 ADMIN=$(tok 70000009 999999); [ -n "$ADMIN" ] && ok "connexion Open Numeric (auth via passerelle)" || bad "connexion Open Numeric" "pas de jeton"
-req GET /gateway/services "$ADMIN"; check "les 11 services sont « up » dans la passerelle" "$(echo "$BODY" | j '[.services[]|select(.status=="up")]|length')" 11
+req GET /gateway/services "$ADMIN"; check "les 12 services sont « up » dans la passerelle" "$(echo "$BODY" | j '[.services[]|select(.status=="up")]|length')" 12
 req GET /plans; check "billing joignable (formules publiques)" "$CODE" 200
 
 echo; echo "▶ 2. Inscription, abonnement, fermes (auth → billing → farms)"
@@ -103,6 +104,17 @@ wait_for "le propriétaire est prévenu (health → notifications)" bash -c "cur
 req POST /health/care "$OWNER" "{\"farmId\":\"$FARM\",\"kind\":\"TREATMENT\",\"productName\":\"Produit saisi par l'éleveur\",\"withdrawalDays\":7,\"batchId\":\"$BATCH\"}"; check "soin saisi avec délai d'attente" "$CODE" 201
 wait_for "analytics a compté les événements (tous services → analytics)" bash -c "curl -s '$G/analytics/farms/$FARM/activity' -H 'Authorization: Bearer $OWNER' | jq -e '.progress.tasksCreated==2 and .progress.tasksCompleted==2 and .progress.incidentsReported==1 and .progress.careRecorded==1'"
 req GET /analytics/overview "$ADMIN"; check "indicateurs de la plateforme" "$(echo "$BODY" | j '.kpis.farmsCreated>=1')" true
+
+echo; echo "▶ 3c. Production (passerelle → production → farms, billing, tasks, health)"
+req POST /production/stock "$OWNER" "{\"farmId\":\"$FARM\",\"species\":\"BROILER\",\"name\":\"Aliment chair\",\"unit\":\"kg\",\"qty\":100,\"dailyUse\":20}"; check "article de stock créé (production → farms, billing)" "$CODE" 201; ITEM=$(echo "$BODY" | j .id)
+req POST /production/events "$AGENT" "{\"farmId\":\"$FARM\",\"batchId\":\"$BATCH\",\"type\":\"FEEDING\",\"kg\":30,\"stockItemId\":\"$ITEM\"}"; check "l'agent note une distribution qui débite le stock" "$CODE" 201
+req GET "/production/stock?farmId=$FARM" "$SUP"; check "le stock est passé à 70 kg" "$(echo "$BODY" | j '.[0].qty')" 70
+req POST /production/events "$AGENT" "{\"farmId\":\"$FARM\",\"batchId\":\"$BATCH\",\"type\":\"WEIGHING\",\"avgWeightG\":640,\"sampleSize\":20}"; check "pesée enregistrée" "$CODE" 201
+req GET "/production/batches/$BATCH/stats?farmId=$FARM" "$OWNER"; check "statistiques du lot (production → health)" "$(echo "$BODY" | j '.feedKg')" 30
+req POST "/production/batches/$BATCH/protocol" "$AGENT" "{\"farmId\":\"$FARM\"}"; check "l'agent ne peut pas appliquer le protocole" "$CODE" 403
+req POST "/production/batches/$BATCH/protocol" "$OWNER" "{\"farmId\":\"$FARM\",\"includePast\":true}"; check "protocole appliqué (production → tasks avec le jeton du propriétaire)" "$CODE" 201
+check "des tâches ont bien été créées" "$(echo "$BODY" | j '.tasksCreated>5')" true
+req POST "/production/batches/$BATCH/protocol" "$OWNER" "{\"farmId\":\"$FARM\"}"; check "un second protocole est refusé" "$CODE" 409
 
 echo; echo "▶ 4. Finances, guides, droits (finance → health/billing/farms, content → farms)"
 req POST /finance/sales "$OWNER" "{\"farmId\":\"$FARM\",\"kind\":\"ANIMALS\",\"label\":\"Poulets\",\"quantity\":100,\"unitPrice\":2500,\"batchId\":\"$BATCH\"}"; check "vente enregistrée" "$CODE" 201

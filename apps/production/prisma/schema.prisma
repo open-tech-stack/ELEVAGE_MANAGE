@@ -1,0 +1,112 @@
+// Service production : journal des lots, stock d'intrants, protocoles appliqués (schéma PostgreSQL « production »).
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["production"]
+}
+
+model BatchEvent {
+  id          String   @id @db.Uuid
+  farmId      String   @db.Uuid
+  /// Propriétaire de la ferme : porte l'abonnement qui autorise l'écriture.
+  ownerId     String   @db.Uuid
+  batchId     String   @db.Uuid
+  type        String
+  /// Animaux ajoutés ou perdus (ADD, LOSS).
+  count       Int?
+  /// Ration distribuée en kg (FEEDING).
+  kg          Float?
+  /// Poids moyen mesuré en grammes et taille de l'échantillon (WEIGHING).
+  avgWeightG  Float?
+  sampleSize  Int?
+  /// Relevés d'eau (WATER).
+  temp        Float?
+  ph          Float?
+  o2          Float?
+  stockItemId String?  @db.Uuid
+  note        String?
+  occurredOn  DateTime @db.Date
+  /// Heure locale saisie (HH:MM).
+  occurredAt  String
+  recordedBy  String   @db.Uuid
+  createdAt   DateTime @default(now())
+
+  @@index([farmId, occurredOn])
+  @@index([batchId, type, occurredOn])
+  @@map("batch_events")
+  @@schema("production")
+}
+
+model StockItem {
+  id        String   @id @db.Uuid
+  farmId    String   @db.Uuid
+  ownerId   String   @db.Uuid
+  species   String
+  name      String
+  unit      String
+  qty       Float    @default(0)
+  /// Consommation journalière estimée par l'éleveur : sert à prévoir la rupture.
+  dailyUse  Float    @default(0)
+  unitCost  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([farmId, name])
+  @@index([farmId])
+  @@map("stock_items")
+  @@schema("production")
+}
+
+model StockMove {
+  id           String   @id @db.Uuid
+  farmId       String   @db.Uuid
+  itemId       String   @db.Uuid
+  kind         String
+  /// Positif = entrée, négatif = sortie.
+  delta        Float
+  label        String
+  occurredOn   DateTime @db.Date
+  batchEventId String?  @db.Uuid
+  recordedBy   String   @db.Uuid
+  createdAt    DateTime @default(now())
+
+  @@index([itemId, occurredOn])
+  @@index([farmId, occurredOn])
+  @@index([batchEventId])
+  @@map("stock_moves")
+  @@schema("production")
+}
+
+model ProtocolApplication {
+  batchId      String   @id @db.Uuid
+  farmId       String   @db.Uuid
+  templateCode String
+  templateVersion Int
+  tasksCreated Int
+  appliedBy    String   @db.Uuid
+  appliedAt    DateTime @default(now())
+
+  @@index([farmId])
+  @@map("protocol_applications")
+  @@schema("production")
+}
+
+model OutboxEvent {
+  id          String    @id @db.Uuid
+  type        String
+  payload     Json
+  attempts    Int       @default(0)
+  lastError   String?
+  lockedUntil DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+  @@schema("production")
+}

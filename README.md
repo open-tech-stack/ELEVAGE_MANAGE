@@ -11,7 +11,7 @@ Fait par [Open Numeric](https://opennumeric.com) · Ouagadougou, Burkina Faso
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma%207-336791?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Événements-Redis%20Streams-DC382D?logo=redis&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-273%20passent-2EA44F)
+![Tests](https://img.shields.io/badge/tests-309%20passent-2EA44F)
 
 </div>
 
@@ -21,7 +21,7 @@ Fait par [Open Numeric](https://opennumeric.com) · Ouagadougou, Burkina Faso
 
 Élevage Manager aide un éleveur (poulets de chair, silures) à tenir sa ferme **sans papier** : il crée ses lots, assigne des tâches à son équipe, note les incidents et les soins, suit ses dépenses et ses ventes, lit des guides vérifiés et pose ses questions à un assistant.
 
-Ce dépôt contient **tout le backend** : 11 services NestJS indépendants derrière une seule porte d'entrée.
+Ce dépôt contient **tout le backend** : 12 services NestJS indépendants derrière une seule porte d'entrée.
 
 | Pour qui | Ce qu'elle ou il peut faire |
 |---|---|
@@ -54,6 +54,7 @@ flowchart LR
   G --> NOTIF["notifications :3009"]
   G --> ANA["analytics :3010"]
   G --> MEDIA["media :3011"]
+  G --> PRODUCTION["production :3012"]
   MEDIA --- STORE[("🗂️ Stockage privé<br/>Vercel Blob · S3 · disque")]
   AUTH & BILL & FARMS & AI & TASKS & HEALTH & FIN & CONT & NOTIF & ANA & MEDIA --- DB[("🐘 PostgreSQL<br/>un schéma par service")]
   AUTH & BILL & FARMS & TASKS & HEALTH & FIN & CONT -. "événements" .-> BUS{{"📨 Redis Streams"}}
@@ -139,6 +140,7 @@ flowchart TD
 | 📚 **content** | 3008 | Guides vérifiés (vétérinaire ou norme), recommandés selon l'espèce et l'âge des lots |
 | 🔔 **notifications** | 3009 | Boîte de réception, annonces, préférences, SMS (simulés pour l'instant) |
 | 📈 **analytics** | 3010 | Journal d'audit, usage de la plateforme, progression des fermes |
+| 🌾 **production** | 3012 | Journal des lots (distribution, pesées, eau, ajouts/pertes), stock d'intrants avec prévision de rupture, protocoles par espèce qui créent les tâches du lot, chiffres (aliment, croissance, indice de consommation) |
 | 🗂️ **media** | 3011 | Photos, documents, vidéos : stockage privé (Vercel Blob, S3 ou disque), type reconnu à partir du contenu, droits par ferme |
 
 Chaque service **se lance et s'arrête seul**. Si `auth` est arrêté, la passerelle répond `503 SERVICE_UNAVAILABLE` pour ses routes et tout le reste continue ; au redémarrage il se réenregistre et reprend.
@@ -172,7 +174,7 @@ npm run prisma:generate
 npm run prisma:migrate           # applique les migrations de tous les services
 npm run start:auth               # http://localhost:3001/docs
 npm run start:billing            # …et ainsi de suite : start:farms, start:tasks, start:health,
-npm run start:gateway            # start:finance, start:content, start:notifications, start:analytics, start:media,
+npm run start:gateway            # start:finance, start:content, start:notifications, start:analytics, start:media, start:production,
                                  # start:ai-gateway (OPENROUTER_API_KEY requis pour répondre)
 ```
 
@@ -273,7 +275,7 @@ Le script lance les 10 services et la passerelle **en processus séparés avec u
 
 ## 🗺️ État du projet
 
-- ✅ Les 11 services sont écrits, testés et documentés (Swagger).
+- ✅ Les 12 services sont écrits, testés et documentés (Swagger).
 - 🔜 Branchement du frontend sur la vraie API, écran par écran.
 - 🔜 Hébergement et migrations sur la base de production.
 - 🔜 Vrai fournisseur de SMS (aujourd'hui simulé), rappels automatiques, modèles d'élevage.

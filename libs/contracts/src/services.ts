@@ -12,5 +12,6 @@ export const ServiceName = {
   AiGateway: 'ai-gateway',
   Analytics: 'analytics',
   Media: 'media',
+  Production: 'production',
 } as const;
 export type ServiceName = (typeof ServiceName)[keyof typeof ServiceName];
