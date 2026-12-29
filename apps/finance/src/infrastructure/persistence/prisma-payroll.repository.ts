@@ -8,7 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { OutboxWriter } from './outbox-writer';
 
 const toDomain = (r: Row): Payroll => Payroll.restore({
-  id: r.id, farmId: r.farmId, ownerId: r.ownerId, memberUserId: r.memberUserId, memberName: r.memberName, month: r.month, amount: r.amount, status: r.status as PayrollStatus, paidOn: r.paidOn, note: r.note, createdAt: r.createdAt, updatedAt: r.updatedAt,
+  id: r.id, farmId: r.farmId, ownerId: r.ownerId, memberUserId: r.memberUserId, memberName: r.memberName, month: r.month, amount: r.amount, salary: r.salary, advance: r.advance, bonus: r.bonus, status: r.status as PayrollStatus, paidOn: r.paidOn, note: r.note, createdAt: r.createdAt, updatedAt: r.updatedAt,
 });
 
 @Injectable()

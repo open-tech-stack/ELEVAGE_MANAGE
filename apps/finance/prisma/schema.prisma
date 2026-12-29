@@ -21,10 +21,16 @@ model Expense {
   spentOn    DateTime @db.Date
   note       String?
   recordedBy String   @db.Uuid
+  /// VALIDATED | PENDING | REJECTED : une dépense proposée par un superviseur attend le propriétaire.
+  status     String   @default("VALIDATED")
+  /// Part déjà payée, en francs CFA (0 à amount).
+  paid       Int      @default(0)
+  validatedBy String? @db.Uuid
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@index([farmId, spentOn])
+  @@index([farmId, status])
   @@index([batchId])
   @@map("expenses")
   @@schema("finance")
@@ -61,7 +67,11 @@ model Payroll {
   memberName   String
   /// Mois de travail payé, « AAAA-MM ».
   month        String
+  /// Net à payer = salary + bonus - advance.
   amount       Int
+  salary       Int       @default(0)
+  advance      Int       @default(0)
+  bonus        Int       @default(0)
   status       String    @default("PENDING")
   paidOn       DateTime? @db.Date
   note         String?

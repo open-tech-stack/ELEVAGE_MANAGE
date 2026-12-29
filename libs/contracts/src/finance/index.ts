@@ -7,6 +7,9 @@ export type ExpenseCategory = (typeof ExpenseCategory)[keyof typeof ExpenseCateg
 export const SaleKind = { Animals: 'ANIMALS', Byproduct: 'BYPRODUCT', Other: 'OTHER' } as const;
 export type SaleKind = (typeof SaleKind)[keyof typeof SaleKind];
 
+export const ExpenseStatus = { Validated: 'VALIDATED', Pending: 'PENDING', Rejected: 'REJECTED' } as const;
+export type ExpenseStatus = (typeof ExpenseStatus)[keyof typeof ExpenseStatus];
+
 export const PayrollStatus = { Pending: 'PENDING', Paid: 'PAID' } as const;
 export type PayrollStatus = (typeof PayrollStatus)[keyof typeof PayrollStatus];
 
@@ -14,6 +17,9 @@ export type PayrollStatus = (typeof PayrollStatus)[keyof typeof PayrollStatus];
 export const FinanceEvents = {
   ExpenseRecorded: 'finance.expense.recorded',
   ExpenseDeleted: 'finance.expense.deleted',
+  /** Dépense proposée par un superviseur, à valider par le propriétaire. */
+  ExpenseSubmitted: 'finance.expense.submitted',
+  ExpenseReviewed: 'finance.expense.reviewed',
   SaleRecorded: 'finance.sale.recorded',
   SaleDeleted: 'finance.sale.deleted',
   PayrollPaid: 'finance.payroll.paid',

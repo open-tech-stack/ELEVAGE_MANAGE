@@ -91,6 +91,7 @@ export const HealthErrorCode = {
 export const FinanceErrorCode = {
   ExpenseNotFound: 'EXPENSE_NOT_FOUND',
   SaleNotFound: 'SALE_NOT_FOUND',
+  ExpenseNotPending: 'EXPENSE_NOT_PENDING',
   PayrollNotFound: 'PAYROLL_NOT_FOUND',
   PayrollAlreadyExists: 'PAYROLL_ALREADY_EXISTS',
   PayrollNotPending: 'PAYROLL_NOT_PENDING',

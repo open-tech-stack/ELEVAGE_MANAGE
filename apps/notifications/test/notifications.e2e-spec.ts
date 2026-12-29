@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BillingEvents, FarmEvents, HealthEvents, TaskEvents } from '@elevage/contracts';
+import { BillingEvents, FarmEvents, FinanceEvents, HealthEvents, TaskEvents } from '@elevage/contracts';
 import { FakeAccounts, FakeSms, createNotificationsApp, event } from './helpers';
 import { EventsConsumer } from '../src/infrastructure/consumers/events.consumer';
 import { PrismaService } from '../src/infrastructure/prisma/prisma.service';
@@ -58,6 +58,17 @@ describe('Service notifications (bout en bout, vraie base PostgreSQL)', () => {
     it('prévient une personne ajoutée à une ferme', async () => {
       await consumer.handle(event(FarmEvents.MemberAdded, { farmId: randomUUID(), userId: agent, role: 'AGENT' }, owner));
       expect((await mine(agent)).items[0].kind).toBe('ADDED_TO_FARM');
+    });
+    it('prévient le propriétaire d\u2019une dépense à valider, puis le superviseur de la décision', async () => {
+      await consumer.handle(event(FinanceEvents.ExpenseSubmitted, { expenseId: randomUUID(), farmId: randomUUID(), ownerId: owner }, agent));
+      expect((await mine(owner)).items[0]).toMatchObject({ kind: 'EXPENSE_TO_REVIEW' });
+      await consumer.handle(event(FinanceEvents.ExpenseReviewed, { expenseId: randomUUID(), farmId: randomUUID(), ownerId: owner, decision: 'reject', recordedBy: agent }, owner));
+      expect((await mine(agent)).items[0]).toMatchObject({ kind: 'EXPENSE_REVIEWED', title: 'Dépense rejetée' });
+    });
+    it('prévient un membre dont le salaire est payé, sans montant', async () => {
+      await consumer.handle(event(FinanceEvents.PayrollPaid, { payrollId: randomUUID(), farmId: randomUUID(), ownerId: owner, memberUserId: agent, month: '2026-12' }, owner));
+      const n = (await mine(agent)).items[0];
+      expect(n.kind).toBe('PAYROLL_PAID'); expect(n.body).toContain('2026-12'); expect(n.body).not.toMatch(/\d{4,} ?F/);
     });
     it('ignore les événements qu\u2019il ne connaît pas', async () => {
       await consumer.handle(event('farms.farm.renamed', { farmId: randomUUID() }));

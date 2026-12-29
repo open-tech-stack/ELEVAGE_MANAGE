@@ -4,13 +4,13 @@ import type { Request } from 'express';
 import { Principal } from '@elevage/contracts';
 import { CurrentPrincipal } from '@elevage/security';
 import { parseDay } from '../../domain/day';
-import { DeleteExpenseUseCase, ListExpensesUseCase, RecordExpenseUseCase, UpdateExpenseUseCase } from '../../application/use-cases/expense.use-cases';
-import { CreatePayrollUseCase, DeletePayrollUseCase, ListPayrollUseCase, PayPayrollUseCase, ProposePayrollUseCase } from '../../application/use-cases/payroll.use-cases';
+import { DeleteExpenseUseCase, ListExpensesUseCase, RecordExpenseUseCase, ReviewExpenseUseCase, UpdateExpenseUseCase } from '../../application/use-cases/expense.use-cases';
+import { AdjustPayrollUseCase, CreatePayrollUseCase, DeletePayrollUseCase, ListPayrollUseCase, PayPayrollUseCase, ProposePayrollUseCase } from '../../application/use-cases/payroll.use-cases';
 import { DeleteSaleUseCase, ListSalesUseCase, RecordSaleUseCase, UpdateSaleUseCase } from '../../application/use-cases/sale.use-cases';
 import { GetFinanceSummaryUseCase } from '../../application/use-cases/summary.use-cases';
 import { ApiErrorDto } from '../dto/error.dto';
 import {
-  CreatePayrollDto, ExpenseDto, ExpensePageDto, FinanceSummaryDto, ListExpensesQueryDto, ListPayrollQueryDto, ListSalesQueryDto, PayPayrollDto, PayrollDto, PayrollPageDto, PayrollProposalDto,
+  AdjustPayrollDto, ReviewExpenseDto, CreatePayrollDto, ExpenseDto, ExpensePageDto, FinanceSummaryDto, ListExpensesQueryDto, ListPayrollQueryDto, ListSalesQueryDto, PayPayrollDto, PayrollDto, PayrollPageDto, PayrollProposalDto,
   PayrollProposalQueryDto, RecordExpenseDto, RecordSaleDto, SaleDto, SalePageDto, SaleResultDto, SummaryQueryDto, UpdateExpenseDto, UpdateSaleDto,
 } from '../dto/finance.dto';
 
@@ -26,7 +26,7 @@ export class FinanceController {
     private readonly recordExpense: RecordExpenseUseCase, private readonly updateExpense: UpdateExpenseUseCase, private readonly deleteExpense: DeleteExpenseUseCase, private readonly listExpenses: ListExpensesUseCase,
     private readonly recordSale: RecordSaleUseCase, private readonly updateSale: UpdateSaleUseCase, private readonly deleteSale: DeleteSaleUseCase, private readonly listSales: ListSalesUseCase,
     private readonly propose: ProposePayrollUseCase, private readonly createPayroll: CreatePayrollUseCase, private readonly pay: PayPayrollUseCase, private readonly deletePayroll: DeletePayrollUseCase,
-    private readonly listPayroll: ListPayrollUseCase, private readonly summary: GetFinanceSummaryUseCase,
+    private readonly listPayroll: ListPayrollUseCase, private readonly summary: GetFinanceSummaryUseCase, private readonly review: ReviewExpenseUseCase, private readonly adjust: AdjustPayrollUseCase,
   ) {}
 
   private c(p: Principal, req: Request) { return { userId: p.userId, bearer: bearerOf(req) }; }
@@ -40,16 +40,21 @@ export class FinanceController {
 
   // --- Dépenses ---
   @Post('expenses')
-  @ApiOperation({ summary: 'Enregistrer une dépense', description: 'Fonction `finance` de la formule requise. Écriture refusée si l\u2019abonnement n\u2019est pas actif.' })
+  @ApiOperation({ summary: 'Enregistrer une dépense', description: 'Le propriétaire l\u2019enregistre (validée). Un superviseur la propose : elle reste en attente (`PENDING`) jusqu\u2019à validation du propriétaire. Fonction `finance` de la formule requise. Écriture refusée si l\u2019abonnement n\u2019est pas actif.' })
   @ApiCreatedResponse({ type: ExpenseDto })
   doRecordExpense(@Body() dto: RecordExpenseDto, @CurrentPrincipal() p: Principal, @Req() req: Request): Promise<ExpenseDto> { return this.recordExpense.execute({ ...this.c(p, req), ...dto, spentOn: day(dto.spentOn, 'spentOn') }); }
 
   @Get('expenses')
-  @ApiOperation({ summary: 'Dépenses de la ferme', description: 'Du plus récent au plus ancien ; filtres catégorie, lot et période.' })
+  @ApiOperation({ summary: 'Dépenses de la ferme', description: 'Un superviseur ne voit que ses propres propositions. Filtre `status` possible. Du plus récent au plus ancien ; filtres catégorie, lot et période.' })
   @ApiOkResponse({ type: ExpensePageDto })
   doListExpenses(@Query() q: ListExpensesQueryDto, @CurrentPrincipal() p: Principal, @Req() req: Request): Promise<ExpensePageDto> {
-    return this.listExpenses.execute({ ...this.c(p, req), farmId: q.farmId, category: q.category, batchId: q.batchId, from: day(q.from, 'from'), to: day(q.to, 'to'), page: { page: q.page, pageSize: q.pageSize } });
+    return this.listExpenses.execute({ ...this.c(p, req), farmId: q.farmId, category: q.category, status: q.status, batchId: q.batchId, from: day(q.from, 'from'), to: day(q.to, 'to'), page: { page: q.page, pageSize: q.pageSize } });
   }
+
+  @Post('expenses/:expenseId/review') @HttpCode(200)
+  @ApiOperation({ summary: 'Valider ou rejeter une dépense proposée', description: 'Propriétaire seulement. Seules les dépenses validées comptent dans le bilan.' })
+  @ApiOkResponse({ type: ExpenseDto })
+  doReview(@Param('expenseId', ParseUUIDPipe) expenseId: string, @Body() dto: ReviewExpenseDto, @CurrentPrincipal() p: Principal, @Req() req: Request): Promise<ExpenseDto> { return this.review.execute({ ...this.c(p, req), expenseId, decision: dto.decision }); }
 
   @Patch('expenses/:expenseId')
   @ApiOperation({ summary: 'Corriger une dépense' })
@@ -103,6 +108,11 @@ export class FinanceController {
   doListPayroll(@Query() q: ListPayrollQueryDto, @CurrentPrincipal() p: Principal, @Req() req: Request): Promise<PayrollPageDto> {
     return this.listPayroll.execute({ ...this.c(p, req), farmId: q.farmId, month: q.month, status: q.status, memberUserId: q.memberUserId, page: { page: q.page, pageSize: q.pageSize } });
   }
+
+  @Patch('payroll/:payrollId')
+  @ApiOperation({ summary: 'Saisir l\u2019avance et la prime', description: 'Le net à payer est recalculé (salaire + prime − avance). Seulement tant que la paie n\u2019est pas payée.' })
+  @ApiOkResponse({ type: PayrollDto })
+  doAdjust(@Param('payrollId', ParseUUIDPipe) payrollId: string, @Body() dto: AdjustPayrollDto, @CurrentPrincipal() p: Principal, @Req() req: Request): Promise<PayrollDto> { return this.adjust.execute({ ...this.c(p, req), payrollId, ...dto }); }
 
   @Post('payroll/:payrollId/pay') @HttpCode(200)
   @ApiOperation({ summary: 'Marquer une paie comme payée', description: 'La plateforme ne verse rien : le propriétaire confirme qu\u2019il a payé. Seule la paie payée entre dans le bilan.' })

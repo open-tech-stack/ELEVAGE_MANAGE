@@ -6,7 +6,7 @@ import type { Sale } from '../sale.entity';
 export interface PageRequest { page: number; pageSize: number }
 export interface Period { from: Date; to: Date }
 
-export interface ExpenseFilter { farmId: string; category?: string; batchId?: string; from?: Date; to?: Date }
+export interface ExpenseFilter { farmId: string; status?: string; recordedBy?: string; category?: string; batchId?: string; from?: Date; to?: Date }
 export interface CategoryTotal { category: string; total: number }
 export abstract class ExpenseRepository {
   abstract find(id: string): Promise<Expense | null>;

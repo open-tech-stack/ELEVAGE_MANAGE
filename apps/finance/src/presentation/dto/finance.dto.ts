@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { PageQueryDto } from '@elevage/common';
 import { ExpenseCategory, PayrollStatus, SaleKind } from '@elevage/contracts';
 
@@ -21,8 +21,10 @@ export class RecordExpenseDto {
   @ApiPropertyOptional({ ...dayDoc, description: 'Aujourd\u2019hui par défaut' }) @IsOptional() @Matches(DAY, { message: DAY_MSG }) spentOn?: string;
   @ApiPropertyOptional({ format: 'uuid', description: 'Rattacher la dépense à un lot' }) @IsOptional() @IsUUID() batchId?: string;
   @ApiPropertyOptional({ maxLength: 500 }) @IsOptional() @IsString() @MaxLength(500) note?: string;
+  @ApiPropertyOptional({ ...xof, description: 'Part déjà payée (0 à amount). Tout le montant par défaut.' }) @IsOptional() @IsInt() @Min(0) @Max(MAX) paid?: number;
 }
 export class UpdateExpenseDto {
+  @ApiPropertyOptional({ ...xof, description: 'Part déjà payée' }) @IsOptional() @IsInt() @Min(0) @Max(MAX) paid?: number;
   @ApiPropertyOptional({ enum: Object.values(ExpenseCategory) }) @IsOptional() @IsEnum(ExpenseCategory) category?: ExpenseCategory;
   @ApiPropertyOptional() @IsOptional() @IsString() @MinLength(2) @MaxLength(120) label?: string;
   @ApiPropertyOptional(xof) @IsOptional() @IsInt() @Min(1) @Max(MAX) amount?: number;
@@ -33,6 +35,7 @@ export class UpdateExpenseDto {
 export class ListExpensesQueryDto extends PageQueryDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() farmId!: string;
   @ApiPropertyOptional({ enum: Object.values(ExpenseCategory) }) @IsOptional() @IsEnum(ExpenseCategory) category?: ExpenseCategory;
+  @ApiPropertyOptional({ enum: ['VALIDATED', 'PENDING', 'REJECTED'] }) @IsOptional() @IsIn(['VALIDATED', 'PENDING', 'REJECTED']) status?: string;
   @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() batchId?: string;
   @ApiPropertyOptional(dayDoc) @IsOptional() @Matches(DAY, { message: DAY_MSG }) from?: string;
   @ApiPropertyOptional(dayDoc) @IsOptional() @Matches(DAY, { message: DAY_MSG }) to?: string;
@@ -104,6 +107,12 @@ export class ExpenseDto {
   @ApiProperty({ format: 'uuid' }) id!: string; @ApiProperty({ format: 'uuid' }) farmId!: string; @ApiProperty({ nullable: true }) batchId!: string | null;
   @ApiProperty({ enum: Object.values(ExpenseCategory) }) category!: string; @ApiProperty() label!: string; @ApiProperty() amount!: number; @ApiProperty(dayDoc) spentOn!: string;
   @ApiProperty({ nullable: true }) note!: string | null; @ApiProperty({ format: 'uuid' }) recordedBy!: string; @ApiProperty() createdAt!: string;
+  @ApiProperty({ enum: ['VALIDATED', 'PENDING', 'REJECTED'] }) status!: string; @ApiProperty({ description: 'Part déjà payée' }) paid!: number; @ApiProperty({ format: 'uuid', nullable: true }) validatedBy!: string | null;
+}
+export class ReviewExpenseDto { @ApiProperty({ enum: ['approve', 'reject'] }) @IsIn(['approve', 'reject']) decision!: 'approve' | 'reject' }
+export class AdjustPayrollDto {
+  @ApiPropertyOptional({ ...xof, description: 'Avance déjà versée, déduite du net' }) @IsOptional() @IsInt() @Min(0) @Max(MAX) advance?: number;
+  @ApiPropertyOptional({ ...xof, description: 'Prime ajoutée au net' }) @IsOptional() @IsInt() @Min(0) @Max(MAX) bonus?: number;
 }
 export class ExpensePageDto { @ApiProperty({ type: [ExpenseDto] }) items!: ExpenseDto[]; @ApiProperty(meta) meta!: unknown }
 export class SaleDto {
@@ -124,7 +133,7 @@ export class SaleResultDto {
 }
 export class PayrollDto {
   @ApiProperty({ format: 'uuid' }) id!: string; @ApiProperty({ format: 'uuid' }) farmId!: string; @ApiProperty({ format: 'uuid' }) memberUserId!: string; @ApiProperty() memberName!: string;
-  @ApiProperty({ example: '2026-12' }) month!: string; @ApiProperty() amount!: number; @ApiProperty({ enum: Object.values(PayrollStatus) }) status!: string;
+  @ApiProperty({ example: '2026-12' }) month!: string; @ApiProperty({ description: 'Net à payer = salary + bonus − advance' }) amount!: number; @ApiProperty() salary!: number; @ApiProperty() advance!: number; @ApiProperty() bonus!: number; @ApiProperty({ enum: Object.values(PayrollStatus) }) status!: string;
   @ApiProperty({ nullable: true }) paidOn!: string | null; @ApiProperty({ nullable: true }) note!: string | null; @ApiProperty() createdAt!: string;
 }
 export class PayrollPageDto { @ApiProperty({ type: [PayrollDto] }) items!: PayrollDto[]; @ApiProperty(meta) meta!: unknown }

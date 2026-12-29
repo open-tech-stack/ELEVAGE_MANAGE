@@ -6,8 +6,8 @@ import { SecurityModule } from '@elevage/security';
 import { FINANCE_CONFIG, FinanceConfig } from './config/finance.config';
 import { FinanceMapper } from './application/mappers';
 import { FinanceAccess } from './application/services/finance-access.service';
-import { DeleteExpenseUseCase, ExpenseLoader, ListExpensesUseCase, RecordExpenseUseCase, UpdateExpenseUseCase } from './application/use-cases/expense.use-cases';
-import { CreatePayrollUseCase, DeletePayrollUseCase, ListPayrollUseCase, PayPayrollUseCase, PayrollLoader, ProposePayrollUseCase } from './application/use-cases/payroll.use-cases';
+import { DeleteExpenseUseCase, ExpenseLoader, ListExpensesUseCase, RecordExpenseUseCase, ReviewExpenseUseCase, UpdateExpenseUseCase } from './application/use-cases/expense.use-cases';
+import { AdjustPayrollUseCase, CreatePayrollUseCase, DeletePayrollUseCase, ListPayrollUseCase, PayPayrollUseCase, PayrollLoader, ProposePayrollUseCase } from './application/use-cases/payroll.use-cases';
 import { DeleteSaleUseCase, ListSalesUseCase, RecordSaleUseCase, SaleLoader, UpdateSaleUseCase } from './application/use-cases/sale.use-cases';
 import { GetFinanceSummaryUseCase } from './application/use-cases/summary.use-cases';
 import { EntitlementsPort, ExpenseRepository, FarmPort, PayrollRepository, SaleRepository, WithdrawalPort } from './domain/ports/ports';
@@ -23,7 +23,7 @@ import { UuidV7Generator } from './infrastructure/uuid-v7.generator';
 import { FinanceController } from './presentation/controllers/finance.controller';
 
 const USE_CASES = [
-  RecordExpenseUseCase, UpdateExpenseUseCase, DeleteExpenseUseCase, ListExpensesUseCase, ExpenseLoader,
+  RecordExpenseUseCase, UpdateExpenseUseCase, DeleteExpenseUseCase, ReviewExpenseUseCase, AdjustPayrollUseCase, ListExpensesUseCase, ExpenseLoader,
   RecordSaleUseCase, UpdateSaleUseCase, DeleteSaleUseCase, ListSalesUseCase, SaleLoader,
   ProposePayrollUseCase, CreatePayrollUseCase, PayPayrollUseCase, DeletePayrollUseCase, ListPayrollUseCase, PayrollLoader, GetFinanceSummaryUseCase,
 ];

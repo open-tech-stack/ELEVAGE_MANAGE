@@ -14,6 +14,13 @@ export class FinanceAccess {
     return farm;
   }
 
+  /** Propriétaire ou superviseur : le superviseur peut proposer des dépenses, jamais lire les finances. */
+  async manager(farmId: string, bearer: string): Promise<FarmAccessInfo> {
+    const farm = await this.farms.access(farmId, bearer);
+    if (farm.myRole !== 'OWNER' && farm.myRole !== 'SUPERVISOR') throw new FinanceNotAllowedError();
+    return farm;
+  }
+
   /** Pour un enregistrement existant : sans accès à sa ferme, il est « introuvable ». */
   async ownerOf(farmId: string, bearer: string, notFound: () => Error): Promise<FarmAccessInfo> {
     let farm: FarmAccessInfo;

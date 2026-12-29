@@ -34,8 +34,8 @@ describe('Service finance (bout en bout, vraie base PostgreSQL)', () => {
 
   describe('accès et abonnement', () => {
     it('réserve les finances au propriétaire', async () => {
+      expect((await expense({}, agent).expect(403)).body.code).toBe('FINANCE_NOT_ALLOWED');
       for (const id of [sup, agent]) {
-        expect((await expense({}, id).expect(403)).body.code).toBe('FINANCE_NOT_ALLOWED');
         expect((await sale({}, id).expect(403)).body.code).toBe('FINANCE_NOT_ALLOWED');
         await api().get(`${V}/finance/summary?farmId=${farm}`).set(as(id)).expect(403);
         await api().get(`${V}/finance/payroll?farmId=${farm}`).set(as(id)).expect(403);
@@ -77,6 +77,38 @@ describe('Service finance (bout en bout, vraie base PostgreSQL)', () => {
       expect((await api().patch(`${V}/finance/expenses/${a.id}`).set(as(owner)).send({ amount: 30000, label: 'Aliment corrigé' }).expect(200)).body).toMatchObject({ amount: 30000, label: 'Aliment corrigé' });
       await api().delete(`${V}/finance/expenses/${a.id}`).set(as(owner)).expect(204);
       await api().delete(`${V}/finance/expenses/${a.id}`).set(as(owner)).expect(404);
+    });
+    it('un superviseur propose, le propriétaire valide ou rejette, et seul le validé compte', async () => {
+      const mine = (await expense({ amount: 12000, label: 'Ampoules' }, sup).expect(201)).body;
+      expect(mine).toMatchObject({ status: 'PENDING', recordedBy: sup, validatedBy: null, paid: 12000 });
+      const ownerOne = (await expense({ amount: 5000 }).expect(201)).body;
+      expect(ownerOne).toMatchObject({ status: 'VALIDATED', validatedBy: owner });
+      // le superviseur ne voit que ses propositions ; le propriétaire voit tout
+      expect((await api().get(`${V}/finance/expenses?farmId=${farm}`).set(as(sup)).expect(200)).body.items.map((x: { id: string }) => x.id)).toEqual([mine.id]);
+      expect((await api().get(`${V}/finance/expenses?farmId=${farm}`).set(as(owner)).expect(200)).body.meta.total).toBe(2);
+      expect((await api().get(`${V}/finance/expenses?farmId=${farm}&status=PENDING`).set(as(owner)).expect(200)).body.meta.total).toBe(1);
+      // il ne peut ni corriger, ni supprimer, ni trancher
+      await api().patch(`${V}/finance/expenses/${mine.id}`).set(as(sup)).send({ amount: 1 }).expect(404);
+      await api().post(`${V}/finance/expenses/${mine.id}/review`).set(as(sup)).send({ decision: 'approve' }).expect(404);
+      // en attente : hors bilan
+      expect((await api().get(`${V}/finance/summary?farmId=${farm}`).set(as(owner)).expect(200)).body.expenses).toBe(5000);
+      expect((await api().post(`${V}/finance/expenses/${mine.id}/review`).set(as(owner)).send({ decision: 'approve' }).expect(200)).body).toMatchObject({ status: 'VALIDATED', validatedBy: owner });
+      expect((await api().post(`${V}/finance/expenses/${mine.id}/review`).set(as(owner)).send({ decision: 'reject' }).expect(409)).body.code).toBe('EXPENSE_NOT_PENDING');
+      expect((await api().get(`${V}/finance/summary?farmId=${farm}`).set(as(owner)).expect(200)).body.expenses).toBe(17000);
+      const bad = (await expense({ amount: 3000 }, sup).expect(201)).body;
+      await api().post(`${V}/finance/expenses/${bad.id}/review`).set(as(owner)).send({ decision: 'reject' }).expect(200);
+      expect((await api().get(`${V}/finance/summary?farmId=${farm}`).set(as(owner)).expect(200)).body.expenses).toBe(17000);
+      await api().post(`${V}/finance/expenses/${bad.id}/review`).set(as(owner)).send({ decision: 'maybe' }).expect(400);
+      // événements sans montant
+      const types = (await prisma.outboxEvent.findMany()).map((e) => e.type);
+      expect(types).toEqual(expect.arrayContaining(['finance.expense.submitted', 'finance.expense.reviewed']));
+    });
+    it('gère la part payée', async () => {
+      const e = (await expense({ amount: 10000, paid: 4000 }).expect(201)).body;
+      expect(e.paid).toBe(4000);
+      expect((await api().patch(`${V}/finance/expenses/${e.id}`).set(as(owner)).send({ paid: 10000 }).expect(200)).body.paid).toBe(10000);
+      await api().patch(`${V}/finance/expenses/${e.id}`).set(as(owner)).send({ paid: 10001 }).expect(400);
+      await expense({ amount: 1000, paid: 2000 }).expect(400);
     });
     it('valide les montants, dates et lots', async () => {
       await expense({ amount: 0 }).expect(400);
@@ -147,6 +179,17 @@ describe('Service finance (bout en bout, vraie base PostgreSQL)', () => {
       await api().delete(`${V}/finance/payroll/${rows[1].id}`).set(as(owner)).expect(204);
       expect((await api().get(`${V}/finance/payroll?farmId=${farm}&status=PAID`).set(as(owner)).expect(200)).body.meta.total).toBe(1);
       expect((await api().get(`${V}/finance/payroll?farmId=${farm}&month=${thisMonth}`).set(as(owner)).expect(200)).body.meta.total).toBe(1);
+    });
+    it('applique avance et prime avant paiement', async () => {
+      const row = (await api().post(`${V}/finance/payroll`).set(as(owner)).send({ farmId: farm, month: thisMonth, entries: [{ userId: sup, amount: 60000 }] }).expect(201)).body[0];
+      expect(row).toMatchObject({ salary: 60000, advance: 0, bonus: 0, amount: 60000 });
+      expect((await api().patch(`${V}/finance/payroll/${row.id}`).set(as(owner)).send({ advance: 20000, bonus: 5000 }).expect(200)).body).toMatchObject({ salary: 60000, advance: 20000, bonus: 5000, amount: 45000 });
+      expect((await api().patch(`${V}/finance/payroll/${row.id}`).set(as(owner)).send({ advance: 10000 }).expect(200)).body).toMatchObject({ advance: 10000, bonus: 5000, amount: 55000 });
+      await api().patch(`${V}/finance/payroll/${row.id}`).set(as(owner)).send({ advance: 99000 }).expect(400);
+      await api().patch(`${V}/finance/payroll/${row.id}`).set(as(sup)).send({ bonus: 1 }).expect(404);
+      await api().post(`${V}/finance/payroll/${row.id}/pay`).set(as(owner)).send({}).expect(200);
+      expect((await api().patch(`${V}/finance/payroll/${row.id}`).set(as(owner)).send({ bonus: 1 }).expect(409)).body.code).toBe('PAYROLL_NOT_PENDING');
+      expect((await api().get(`${V}/finance/summary?farmId=${farm}`).set(as(owner)).expect(200)).body.payrollPaid).toBe(55000);
     });
     it('ne propose pas les membres suspendus ni ceux sans rémunération', async () => {
       const f2 = farms.add(owner, [{ userId: agent, name: 'Issa', role: 'AGENT', active: false, pay: { amount: 1000, period: 'MONTHLY' } }, { userId: agent2, name: 'Moussa', role: 'AGENT' }]);

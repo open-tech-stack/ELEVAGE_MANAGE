@@ -6,7 +6,7 @@ import { PayrollNotPendingError } from './errors';
 import { amount, optionalText } from './money';
 
 export interface PayrollProps {
-  id: string; farmId: string; ownerId: string; memberUserId: string; memberName: string; month: string; amount: number; status: PayrollStatus; paidOn: Date | null; note: string | null; createdAt: Date; updatedAt: Date;
+  id: string; farmId: string; ownerId: string; memberUserId: string; memberName: string; month: string; /** Net à payer */ amount: number; salary: number; advance: number; bonus: number; status: PayrollStatus; paidOn: Date | null; note: string | null; createdAt: Date; updatedAt: Date;
 }
 export interface NewPayroll { id: string; farmId: string; ownerId: string; memberUserId: string; memberName: string; month: string; amount: number; note?: string | null; now: Date }
 
@@ -20,12 +20,21 @@ export class Payroll {
 
   static create(i: NewPayroll): Payroll {
     if (!MONTH.test(i.month)) throw new ValidationError('Mois invalide (AAAA-MM)');
-    return new Payroll({ id: i.id, farmId: i.farmId, ownerId: i.ownerId, memberUserId: i.memberUserId, memberName: i.memberName, month: i.month, amount: amount(i.amount, 'Montant'), status: 'PENDING', paidOn: null, note: optionalText(i.note, 300, 'Note'), createdAt: i.now, updatedAt: i.now });
+    return new Payroll({ id: i.id, farmId: i.farmId, ownerId: i.ownerId, memberUserId: i.memberUserId, memberName: i.memberName, month: i.month, amount: amount(i.amount, 'Montant'), salary: i.amount, advance: 0, bonus: 0, status: 'PENDING', paidOn: null, note: optionalText(i.note, 300, 'Note'), createdAt: i.now, updatedAt: i.now });
   }
 
   get id() { return this.props.id; }
   get snapshot(): Readonly<PayrollProps> { return this.props; }
 
+  /** Avance déjà versée et prime : le net à payer est recalculé. */
+  adjust(c: { advance?: number; bonus?: number }, now: Date): void {
+    if (this.props.status !== 'PENDING') throw new PayrollNotPendingError();
+    const advance = c.advance ?? this.props.advance; const bonus = c.bonus ?? this.props.bonus;
+    amount(advance, 'Avance', { min: 0 }); amount(bonus, 'Prime', { min: 0 });
+    const net = this.props.salary + bonus - advance;
+    if (net < 0) throw new ValidationError('L\u2019avance dépasse le salaire et la prime');
+    this.props.advance = advance; this.props.bonus = bonus; this.props.amount = net; this.props.updatedAt = now;
+  }
   pay(on: Date, now: Date, by: string): void {
     if (this.props.status !== 'PENDING') throw new PayrollNotPendingError();
     assertNotFuture(on, now, 'La date de paiement');

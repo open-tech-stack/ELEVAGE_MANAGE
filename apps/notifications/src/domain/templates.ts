@@ -1,4 +1,4 @@
-import { BillingEvents, FarmEvents, HealthEvents, NotificationKind, TaskEvents, type DomainEvent } from '@elevage/contracts';
+import { BillingEvents, FarmEvents, FinanceEvents, HealthEvents, NotificationKind, TaskEvents, type DomainEvent } from '@elevage/contracts';
 import type { NotificationDraft } from './notification.entity';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -41,11 +41,18 @@ export function draftsFor(event: DomainEvent): NotificationDraft[] {
       return p.severity === 'HIGH' && p.ownerId && p.ownerId !== event.actorId ? [{ userId: str(p.ownerId), kind: NotificationKind.IncidentHigh, title: 'Incident grave signalé', body: 'Un incident de gravité élevée a été signalé dans votre ferme. Consultez le carnet de santé.', data: { incidentId: p.incidentId, farmId: p.farmId, batchId: p.batchId } }] : [];
     case FarmEvents.MemberAdded:
       return p.userId ? [{ userId: str(p.userId), kind: NotificationKind.AddedToFarm, title: 'Vous avez rejoint une ferme', body: 'Vous avez été ajouté à une ferme. Ouvrez l\u2019application pour voir vos tâches.', data: { farmId: p.farmId, role: p.role } }] : [];
+    // Aucun montant dans ces messages : les chiffres restent dans le service finance.
+    case FinanceEvents.ExpenseSubmitted:
+      return p.ownerId && p.ownerId !== event.actorId ? [{ userId: str(p.ownerId), kind: NotificationKind.ExpenseToReview, title: 'Dépense à valider', body: 'Un superviseur a proposé une dépense : validez-la ou rejetez-la.', data: { expenseId: p.expenseId, farmId: p.farmId } }] : [];
+    case FinanceEvents.ExpenseReviewed:
+      return p.recordedBy && p.recordedBy !== event.actorId ? [{ userId: str(p.recordedBy), kind: NotificationKind.ExpenseReviewed, title: p.decision === 'approve' ? 'Dépense validée' : 'Dépense rejetée', body: `Le propriétaire a ${p.decision === 'approve' ? 'validé' : 'rejeté'} votre dépense.`, data: { expenseId: p.expenseId, farmId: p.farmId } }] : [];
+    case FinanceEvents.PayrollPaid:
+      return p.memberUserId && p.memberUserId !== event.actorId ? [{ userId: str(p.memberUserId), kind: NotificationKind.PayrollPaid, title: 'Salaire payé', body: `Votre salaire de ${str(p.month)} a été marqué comme payé.`, data: { payrollId: p.payrollId, farmId: p.farmId, month: p.month } }] : [];
     default:
       return [];
   }
 }
 
 export const HANDLED_EVENTS: readonly string[] = [
-  BillingEvents.PaymentVerified, BillingEvents.PaymentRejected, BillingEvents.SubscriptionExpiring, BillingEvents.SubscriptionExpired, TaskEvents.Assigned, TaskEvents.Submitted, TaskEvents.PostponeRequested, TaskEvents.Rejected, TaskEvents.PostponeDecided, HealthEvents.IncidentReported, FarmEvents.MemberAdded,
+  BillingEvents.PaymentVerified, BillingEvents.PaymentRejected, BillingEvents.SubscriptionExpiring, BillingEvents.SubscriptionExpired, TaskEvents.Assigned, TaskEvents.Submitted, TaskEvents.PostponeRequested, TaskEvents.Rejected, TaskEvents.PostponeDecided, HealthEvents.IncidentReported, FarmEvents.MemberAdded, FinanceEvents.ExpenseSubmitted, FinanceEvents.ExpenseReviewed, FinanceEvents.PayrollPaid,
 ];

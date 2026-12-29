@@ -80,6 +80,18 @@ export class PayPayrollUseCase {
 }
 
 @Injectable()
+export class AdjustPayrollUseCase {
+  constructor(private readonly loader: PayrollLoader, private readonly access: FinanceAccess, private readonly payroll: PayrollRepository, private readonly clock: Clock, private readonly mapper: FinanceMapper) {}
+  async execute(c: Caller & { payrollId: string; advance?: number; bonus?: number }): Promise<PayrollView> {
+    const { p, farm } = await this.loader.load(c.payrollId, c.bearer);
+    await this.access.writable(farm.ownerId, FeatureKey.Payroll);
+    p.adjust({ advance: c.advance, bonus: c.bonus }, this.clock.now());
+    await this.payroll.save(p);
+    return this.mapper.payroll(p);
+  }
+}
+
+@Injectable()
 export class DeletePayrollUseCase {
   constructor(private readonly loader: PayrollLoader, private readonly access: FinanceAccess, private readonly payroll: PayrollRepository) {}
   async execute(c: Caller & { payrollId: string }): Promise<void> {
