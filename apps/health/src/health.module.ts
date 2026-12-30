@@ -7,14 +7,15 @@ import { HEALTH_CONFIG, HealthConfig } from './config/health.config';
 import { HealthMapper } from './application/mappers';
 import { HealthAccess } from './application/services/health-access.service';
 import { DeleteCareUseCase, GetCareUseCase, ListCareUseCase, RecordCareUseCase } from './application/use-cases/care.use-cases';
-import { DeleteIncidentUseCase, GetIncidentUseCase, IncidentLoader, ListIncidentsUseCase, ReportIncidentUseCase, ResolveIncidentUseCase, UpdateIncidentUseCase } from './application/use-cases/incident.use-cases';
+import { AddIncidentCommentUseCase, ListIncidentCommentsUseCase, SetChecklistUseCase, StartIncidentUseCase, DeleteIncidentUseCase, GetIncidentUseCase, IncidentLoader, ListIncidentsUseCase, ReportIncidentUseCase, ResolveIncidentUseCase, UpdateIncidentUseCase } from './application/use-cases/incident.use-cases';
 import { DeleteMortalityUseCase, ListMortalitiesUseCase, RecordMortalityUseCase } from './application/use-cases/mortality.use-cases';
 import { GetHealthSummaryUseCase, ListFollowUpsUseCase, ListWithdrawalsUseCase } from './application/use-cases/summary.use-cases';
-import { CareRepository, EntitlementsPort, FarmPort, IncidentRepository, MortalityRepository } from './domain/ports/ports';
+import { CareRepository, EntitlementsPort, FarmPort, IncidentCommentRepository, IncidentRepository, MortalityRepository } from './domain/ports/ports';
 import { HttpEntitlementsClient, HttpFarmClient } from './infrastructure/clients/http-farm.client';
 import { FarmEventsConsumer } from './infrastructure/consumers/farm-events.consumer';
 import { OutboxWriter } from './infrastructure/persistence/outbox-writer';
 import { PrismaCareRepository } from './infrastructure/persistence/prisma-care.repository';
+import { PrismaIncidentCommentRepository } from './infrastructure/persistence/prisma-incident-comment.repository';
 import { PrismaIncidentRepository } from './infrastructure/persistence/prisma-incident.repository';
 import { PrismaMortalityRepository } from './infrastructure/persistence/prisma-mortality.repository';
 import { PrismaOutboxStore } from './infrastructure/persistence/prisma-outbox.store';
@@ -23,7 +24,7 @@ import { UuidV7Generator } from './infrastructure/uuid-v7.generator';
 import { HealthController } from './presentation/controllers/health.controller';
 
 const USE_CASES = [
-  ReportIncidentUseCase, GetIncidentUseCase, ListIncidentsUseCase, UpdateIncidentUseCase, ResolveIncidentUseCase, DeleteIncidentUseCase, IncidentLoader,
+  ReportIncidentUseCase, StartIncidentUseCase, SetChecklistUseCase, AddIncidentCommentUseCase, ListIncidentCommentsUseCase, GetIncidentUseCase, ListIncidentsUseCase, UpdateIncidentUseCase, ResolveIncidentUseCase, DeleteIncidentUseCase, IncidentLoader,
   RecordMortalityUseCase, ListMortalitiesUseCase, DeleteMortalityUseCase, RecordCareUseCase, ListCareUseCase, GetCareUseCase, DeleteCareUseCase,
   ListWithdrawalsUseCase, ListFollowUpsUseCase, GetHealthSummaryUseCase,
 ];
@@ -47,6 +48,7 @@ export class HealthAppModule implements NestModule {
         { provide: Clock, useClass: SystemClock },
         { provide: IdGenerator, useClass: UuidV7Generator },
         { provide: IncidentRepository, useClass: PrismaIncidentRepository },
+        { provide: IncidentCommentRepository, useClass: PrismaIncidentCommentRepository },
         { provide: MortalityRepository, useClass: PrismaMortalityRepository },
         { provide: CareRepository, useClass: PrismaCareRepository },
         { provide: PEER_OPTIONS, useValue: { internalKey: config.INTERNAL_API_KEY, timeoutMs: config.PEER_TIMEOUT_MS } },

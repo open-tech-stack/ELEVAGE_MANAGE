@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { toPage } from '@elevage/common';
 import type { IncidentCategory, IncidentSeverity, IncidentStatus, Page } from '@elevage/contracts';
-import { Incident } from '../../domain/incident.entity';
+import { ChecklistItem, Incident } from '../../domain/incident.entity';
 import { IncidentFilter, IncidentRepository, PageRequest } from '../../domain/ports/ports';
 import type { Incident as Row } from '../prisma/generated/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -10,7 +10,7 @@ import { OutboxWriter } from './outbox-writer';
 const toDomain = (r: Row): Incident => Incident.restore({
   id: r.id, farmId: r.farmId, ownerId: r.ownerId, batchId: r.batchId, category: r.category as IncidentCategory, severity: r.severity as IncidentSeverity, status: r.status as IncidentStatus,
   title: r.title, description: r.description, affectedCount: r.affectedCount, observedOn: r.observedOn, reportedBy: r.reportedBy, createdAt: r.createdAt, updatedAt: r.updatedAt,
-  resolvedOn: r.resolvedOn, resolvedBy: r.resolvedBy, resolutionNote: r.resolutionNote,
+  resolvedOn: r.resolvedOn, resolvedBy: r.resolvedBy, resolutionNote: r.resolutionNote, checklist: Array.isArray(r.checklist) ? (r.checklist as unknown as ChecklistItem[]) : [],
 });
 
 @Injectable()
@@ -28,11 +28,11 @@ export class PrismaIncidentRepository extends IncidentRepository {
     return toPage(rows.map(toDomain), total, page);
   }
   async countOpen(farmId: string): Promise<{ open: number; openHigh: number }> {
-    const [open, openHigh] = await Promise.all([this.prisma.incident.count({ where: { farmId, status: 'OPEN' } }), this.prisma.incident.count({ where: { farmId, status: 'OPEN', severity: 'HIGH' } })]);
+    const [open, openHigh] = await Promise.all([this.prisma.incident.count({ where: { farmId, status: { not: 'RESOLVED' } } }), this.prisma.incident.count({ where: { farmId, status: { not: 'RESOLVED' }, severity: 'HIGH' } })]);
     return { open, openHigh };
   }
   async save(incident: Incident): Promise<void> {
-    const { id, ...rest } = { ...incident.snapshot };
+    const { id, ...snap } = { ...incident.snapshot }; const rest = { ...snap, checklist: snap.checklist as unknown as object };
     const events = this.outbox.rows(incident.pullFacts());
     await this.prisma.$transaction([this.prisma.incident.upsert({ where: { id }, create: { id, ...rest }, update: rest }), ...(events.length ? [this.prisma.outboxEvent.createMany({ data: events })] : [])]);
   }

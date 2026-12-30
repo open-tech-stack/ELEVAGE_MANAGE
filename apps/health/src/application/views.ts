@@ -2,8 +2,9 @@ import type { CareKind, IncidentCategory, IncidentSeverity, IncidentStatus, Mort
 
 export interface IncidentView {
   id: string; farmId: string; batchId: string | null; category: IncidentCategory; severity: IncidentSeverity; status: IncidentStatus; title: string; description: string | null;
-  affectedCount: number | null; observedOn: string; reportedBy: string; createdAt: string; resolvedOn: string | null; resolvedBy: string | null; resolutionNote: string | null;
+  affectedCount: number | null; observedOn: string; reportedBy: string; createdAt: string; resolvedOn: string | null; resolvedBy: string | null; resolutionNote: string | null; checklist: Array<{ label: string; done: boolean }>;
 }
+export interface IncidentCommentView { id: string; incidentId: string; farmId: string; authorId: string; text: string | null; photo: string | null; createdAt: string }
 export interface MortalityView { id: string; farmId: string; batchId: string; count: number; cause: MortalityCause; occurredOn: string; note: string | null; incidentId: string | null; recordedBy: string; createdAt: string }
 export interface CareView {
   id: string; farmId: string; batchId: string | null; incidentId: string | null; kind: CareKind; productName: string; administeredOn: string; withdrawalDays: number | null;

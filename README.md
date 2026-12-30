@@ -11,7 +11,7 @@ Fait par [Open Numeric](https://opennumeric.com) · Ouagadougou, Burkina Faso
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma%207-336791?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Événements-Redis%20Streams-DC382D?logo=redis&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-309%20passent-2EA44F)
+![Tests](https://img.shields.io/badge/tests-316%20passent-2EA44F)
 
 </div>
 
@@ -135,7 +135,7 @@ flowchart TD
 | 🌾 **farms** | 3003 | Fermes (au moins une), équipe et rémunérations, lots, contenu de la ferme, vue d’ensemble pour la console Open Numeric |
 | 🤖 **ai-gateway** | 3004 | Assistant IA en **lecture seule** (OpenRouter gratuit), quota mensuel par formule, filtre médicament/dose |
 | ✅ **tasks** | 3005 | Tâches assignées à l'équipe : échéances, répétition, suivi |
-| 🩺 **health** | 3006 | Incidents, pertes par lot, soins et délais d'attente saisis par l'éleveur |
+| 🩺 **health** | 3006 | Incidents (prise en charge, liste de contrôle, discussion avec photos), pertes par lot, soins et délais d'attente saisis par l'éleveur |
 | 💰 **finance** | 3007 | Dépenses (un superviseur les propose, le propriétaire valide), ventes (avertit si un délai d'attente court), paie avec avance et prime, bilan par lot. Finances lisibles par le propriétaire seulement |
 | 📚 **content** | 3008 | Guides vérifiés (vétérinaire ou norme), recommandés selon l'espèce et l'âge des lots |
 | 🔔 **notifications** | 3009 | Boîte de réception, annonces, préférences, SMS (simulés pour l'instant) |

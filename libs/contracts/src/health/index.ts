@@ -7,7 +7,7 @@ export type IncidentCategory = (typeof IncidentCategory)[keyof typeof IncidentCa
 export const IncidentSeverity = { Low: 'LOW', Medium: 'MEDIUM', High: 'HIGH' } as const;
 export type IncidentSeverity = (typeof IncidentSeverity)[keyof typeof IncidentSeverity];
 
-export const IncidentStatus = { Open: 'OPEN', Resolved: 'RESOLVED' } as const;
+export const IncidentStatus = { Open: 'OPEN', InProgress: 'IN_PROGRESS', Resolved: 'RESOLVED' } as const;
 export type IncidentStatus = (typeof IncidentStatus)[keyof typeof IncidentStatus];
 
 export const MortalityCause = {

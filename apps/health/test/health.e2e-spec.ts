@@ -23,7 +23,7 @@ describe('Service health (bout en bout, vraie base PostgreSQL)', () => {
   beforeAll(async () => { ({ app, prisma, entitlements: ent, farms, tokenFor, consumer } = await createHealthApp()); });
   afterAll(async () => { await app.close(); });
   beforeEach(async () => {
-    await prisma.$executeRawUnsafe('TRUNCATE "health"."incidents", "health"."mortalities", "health"."care", "health"."outbox_events"');
+    await prisma.$executeRawUnsafe('TRUNCATE "health"."incident_comments", "health"."incidents", "health"."mortalities", "health"."care", "health"."outbox_events"');
     ent.locked.clear(); farms.farms.clear();
     farm = farms.add(owner, [{ userId: sup, role: 'SUPERVISOR' }, { userId: agent, role: 'AGENT' }], [
       { id: batch, name: 'Lot chair 1', initialCount: 100, startedOn: new Date(`${day(-20)}T00:00:00Z`), active: true },
@@ -42,6 +42,28 @@ describe('Service health (bout en bout, vraie base PostgreSQL)', () => {
       expect(done.body).toMatchObject({ status: 'RESOLVED', resolvedBy: owner, resolutionNote: 'Revenu à la normale' });
       expect((await api().post(`${V}/health/incidents/${res.body.id}/resolve`).set(as(owner)).send({}).expect(409)).body.code).toBe('INCIDENT_NOT_OPEN');
       expect((await api().patch(`${V}/health/incidents/${res.body.id}`).set(as(owner)).send({ title: 'Autre' }).expect(409)).body.code).toBe('INCIDENT_NOT_OPEN');
+    });
+    it('passe « en traitement », garde une liste de contrôle et une discussion avec photo', async () => {
+      const id = (await incident({ severity: 'HIGH' }, agent).expect(201)).body.id;
+      await api().post(`${V}/health/incidents/${id}/start`).set(as(agent)).expect(403);
+      expect((await api().post(`${V}/health/incidents/${id}/start`).set(as(sup)).expect(200)).body.status).toBe('IN_PROGRESS');
+      const list = [{ label: 'Isoler les sujets', done: true }, { label: 'Appeler le vétérinaire', done: false }];
+      expect((await api().put(`${V}/health/incidents/${id}/checklist`).set(as(agent)).send({ items: list }).expect(200)).body.checklist).toEqual(list);
+      await api().put(`${V}/health/incidents/${id}/checklist`).set(as(agent)).send({ items: [{ label: 'x', done: true }] }).expect(400);
+      await api().put(`${V}/health/incidents/${id}/checklist`).set(as(stranger)).send({ items: [] }).expect(404);
+      await api().post(`${V}/health/incidents/${id}/comments`).set(as(agent)).send({ text: 'Trois sujets isolés', photo: 'media:abc' }).expect(201);
+      await api().post(`${V}/health/incidents/${id}/comments`).set(as(sup)).send({ text: 'Je viens voir' }).expect(201);
+      await api().post(`${V}/health/incidents/${id}/comments`).set(as(agent)).send({}).expect(400);
+      await api().post(`${V}/health/incidents/${id}/comments`).set(as(stranger)).send({ text: 'Intrus' }).expect(404);
+      const msgs = (await api().get(`${V}/health/incident-comments?farmId=${farm}`).set(as(agent)).expect(200)).body;
+      expect(msgs.map((m: { text: string }) => m.text)).toEqual(['Trois sujets isolés', 'Je viens voir']); expect(msgs[0]).toMatchObject({ photo: 'media:abc', authorId: agent });
+      await api().get(`${V}/health/incident-comments?farmId=${farm}`).set(as(stranger)).expect(404);
+      // encore compté comme ouvert, puis résolu
+      expect((await api().get(`${V}/health/summary?farmId=${farm}`).set(as(owner)).expect(200)).body).toMatchObject({ openIncidents: 1, openHighSeverityIncidents: 1 });
+      await api().post(`${V}/health/incidents/${id}/resolve`).set(as(owner)).send({ note: 'Réglé' }).expect(200);
+      expect((await api().post(`${V}/health/incidents/${id}/comments`).set(as(agent)).send({ text: 'Trop tard' }).expect(409)).body.code).toBe('INCIDENT_NOT_OPEN');
+      await api().delete(`${V}/health/incidents/${id}`).set(as(owner)).expect(204);
+      expect(await prisma.incidentComment.count()).toBe(0);
     });
     it('filtre la liste et protège la ferme', async () => {
       const a = (await incident({ severity: 'HIGH' }).expect(201)).body;

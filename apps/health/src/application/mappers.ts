@@ -16,7 +16,7 @@ export class HealthMapper {
     const s = i.snapshot;
     return {
       id: s.id, farmId: s.farmId, batchId: s.batchId, category: s.category, severity: s.severity, status: s.status, title: s.title, description: s.description, affectedCount: s.affectedCount,
-      observedOn: isoDay(s.observedOn), reportedBy: s.reportedBy, createdAt: s.createdAt.toISOString(), resolvedOn: day(s.resolvedOn), resolvedBy: s.resolvedBy, resolutionNote: s.resolutionNote,
+      observedOn: isoDay(s.observedOn), reportedBy: s.reportedBy, createdAt: s.createdAt.toISOString(), resolvedOn: day(s.resolvedOn), resolvedBy: s.resolvedBy, resolutionNote: s.resolutionNote, checklist: s.checklist,
     };
   }
   mortality(m: Mortality): MortalityView {

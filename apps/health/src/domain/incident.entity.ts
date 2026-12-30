@@ -6,8 +6,9 @@ import { IncidentNotOpenError } from './errors';
 
 export interface IncidentProps {
   id: string; farmId: string; ownerId: string; batchId: string | null; category: IncidentCategory; severity: IncidentSeverity; status: IncidentStatus; title: string; description: string | null;
-  affectedCount: number | null; observedOn: Date; reportedBy: string; createdAt: Date; updatedAt: Date; resolvedOn: Date | null; resolvedBy: string | null; resolutionNote: string | null;
+  affectedCount: number | null; observedOn: Date; reportedBy: string; createdAt: Date; updatedAt: Date; resolvedOn: Date | null; resolvedBy: string | null; resolutionNote: string | null; checklist: ChecklistItem[];
 }
+export interface ChecklistItem { label: string; done: boolean }
 export interface NewIncident {
   id: string; farmId: string; ownerId: string; batchId?: string | null; category: IncidentCategory; severity: IncidentSeverity; title: string; description?: string | null;
   affectedCount?: number | null; observedOn: Date; reportedBy: string; now: Date;
@@ -23,7 +24,7 @@ export class Incident {
     const x = new Incident({
       id: i.id, farmId: i.farmId, ownerId: i.ownerId, batchId: i.batchId ?? null, category: i.category, severity: i.severity, status: 'OPEN', title: Incident.title(i.title),
       description: Incident.text(i.description, 1000, 'La description'), affectedCount: Incident.count(i.affectedCount), observedOn: i.observedOn, reportedBy: i.reportedBy,
-      createdAt: i.now, updatedAt: i.now, resolvedOn: null, resolvedBy: null, resolutionNote: null,
+      createdAt: i.now, updatedAt: i.now, resolvedOn: null, resolvedBy: null, resolutionNote: null, checklist: [],
     });
     x.facts.push({ type: HealthEvents.IncidentReported, payload: x.eventPayload(), actorId: i.reportedBy });
     return x;
@@ -53,10 +54,23 @@ export class Incident {
     this.facts.push({ type: HealthEvents.IncidentResolved, payload: this.eventPayload(), actorId: i.by });
   }
 
+  /** Un responsable prend l'incident en charge : il passe « en traitement ». */
+  start(by: string, now: Date): void {
+    this.assertOpen();
+    if (this.props.status === 'IN_PROGRESS') return;
+    this.props.status = 'IN_PROGRESS'; this.props.updatedAt = now;
+    this.facts.push({ type: HealthEvents.IncidentUpdated, payload: this.eventPayload(), actorId: by });
+  }
+  setChecklist(items: ChecklistItem[], now: Date): void {
+    this.assertOpen();
+    if (items.length > 20) throw new ValidationError('Vingt étapes au plus');
+    this.props.checklist = items.map((i) => ({ label: Incident.title(i.label), done: !!i.done }));
+    this.props.updatedAt = now;
+  }
   markDeleted(by: string): void { this.facts.push({ type: HealthEvents.IncidentDeleted, payload: this.eventPayload(), actorId: by }); }
   pullFacts(): DomainFact[] { const f = this.facts; this.facts = []; return f; }
 
-  private assertOpen(): void { if (this.props.status !== 'OPEN') throw new IncidentNotOpenError(); }
+  private assertOpen(): void { if (this.props.status === 'RESOLVED') throw new IncidentNotOpenError(); }
   private eventPayload(): Record<string, unknown> {
     const p = this.props;
     return { incidentId: p.id, farmId: p.farmId, ownerId: p.ownerId, batchId: p.batchId, category: p.category, severity: p.severity, status: p.status, affectedCount: p.affectedCount, observedOn: p.observedOn.toISOString().slice(0, 10) };

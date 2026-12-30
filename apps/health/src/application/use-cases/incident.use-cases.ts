@@ -2,11 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { Clock, IdGenerator } from '@elevage/common';
 import type { IncidentCategory, IncidentSeverity, Page } from '@elevage/contracts';
 import { Incident } from '../../domain/incident.entity';
-import { HealthNotAllowedError, IncidentNotFoundError } from '../../domain/errors';
-import { IncidentRepository, PageRequest } from '../../domain/ports/ports';
+import { HealthNotAllowedError, IncidentNotFoundError, IncidentNotOpenError } from '../../domain/errors';
+import { IncidentCommentRepository, IncidentRepository, PageRequest } from '../../domain/ports/ports';
+import { ValidationError } from '@elevage/common';
 import { HealthMapper } from '../mappers';
 import { HealthAccess } from '../services/health-access.service';
-import { IncidentView } from '../views';
+import { IncidentCommentView, IncidentView } from '../views';
 
 export interface Caller { userId: string; bearer: string }
 
@@ -90,5 +91,60 @@ export class DeleteIncidentUseCase {
     await this.access.writable(farm.ownerId);
     incident.markDeleted(c.userId);
     await this.incidents.delete(incident);
+  }
+}
+
+/** Un responsable prend l'incident en charge. */
+@Injectable()
+export class StartIncidentUseCase {
+  constructor(private readonly loader: IncidentLoader, private readonly access: HealthAccess, private readonly incidents: IncidentRepository, private readonly clock: Clock, private readonly mapper: HealthMapper) {}
+  async execute(c: Caller & { incidentId: string }): Promise<IncidentView> {
+    const { incident, farm } = await this.loader.load(c.incidentId, c.bearer);
+    if (farm.myRole === 'AGENT') throw new HealthNotAllowedError();
+    await this.access.writable(farm.ownerId);
+    incident.start(c.userId, this.clock.now());
+    await this.incidents.save(incident);
+    return this.mapper.incident(incident);
+  }
+}
+
+/** Liste de contrôle : tout membre peut cocher les étapes. */
+@Injectable()
+export class SetChecklistUseCase {
+  constructor(private readonly loader: IncidentLoader, private readonly access: HealthAccess, private readonly incidents: IncidentRepository, private readonly clock: Clock, private readonly mapper: HealthMapper) {}
+  async execute(c: Caller & { incidentId: string; items: Array<{ label: string; done: boolean }> }): Promise<IncidentView> {
+    const { incident, farm } = await this.loader.load(c.incidentId, c.bearer);
+    await this.access.writable(farm.ownerId);
+    incident.setChecklist(c.items, this.clock.now());
+    await this.incidents.save(incident);
+    return this.mapper.incident(incident);
+  }
+}
+
+const commentView = (r: { id: string; incidentId: string; farmId: string; authorId: string; text: string | null; photo: string | null; createdAt: Date }): IncidentCommentView => ({ ...r, createdAt: r.createdAt.toISOString() });
+
+@Injectable()
+export class AddIncidentCommentUseCase {
+  constructor(private readonly loader: IncidentLoader, private readonly access: HealthAccess, private readonly comments: IncidentCommentRepository, private readonly ids: IdGenerator, private readonly clock: Clock) {}
+  async execute(c: Caller & { incidentId: string; text?: string | null; photo?: string | null }): Promise<IncidentCommentView> {
+    const { incident, farm } = await this.loader.load(c.incidentId, c.bearer);
+    await this.access.writable(farm.ownerId);
+    if (incident.snapshot.status === 'RESOLVED') throw new IncidentNotOpenError();
+    const text = c.text?.trim() || null; const photo = c.photo?.trim() || null;
+    if (!text && !photo) throw new ValidationError('Écrivez un message ou joignez une photo');
+    if (text && text.length > 1000) throw new ValidationError('Message : 1 000 caractères au plus');
+    const rec = { id: this.ids.next(), incidentId: incident.id, farmId: incident.farmId, authorId: c.userId, text, photo, createdAt: this.clock.now() };
+    await this.comments.add(rec);
+    return commentView(rec);
+  }
+}
+
+@Injectable()
+export class ListIncidentCommentsUseCase {
+  constructor(private readonly access: HealthAccess, private readonly comments: IncidentCommentRepository) {}
+  /** Discussions des incidents de la ferme (les 500 derniers messages). */
+  async execute(c: Caller & { farmId: string }): Promise<IncidentCommentView[]> {
+    await this.access.farm(c.farmId, c.bearer);
+    return (await this.comments.listByFarm(c.farmId, 500)).map(commentView);
   }
 }

@@ -29,10 +29,30 @@ model Incident {
   resolvedOn     DateTime? @db.Date
   resolvedBy     String?   @db.Uuid
   resolutionNote String?
+  /// Liste de contrôle : [{ label, done }].
+  checklist      Json      @default("[]")
+  comments       IncidentComment[]
 
   @@index([farmId, status, observedOn])
   @@index([batchId])
   @@map("incidents")
+  @@schema("health")
+}
+
+/// Discussion autour d'un incident : texte et/ou photo (référence d'un fichier du service media).
+model IncidentComment {
+  id         String   @id @db.Uuid
+  incidentId String   @db.Uuid
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  farmId     String   @db.Uuid
+  authorId   String   @db.Uuid
+  text       String?
+  photo      String?
+  createdAt  DateTime @default(now())
+
+  @@index([incidentId, createdAt])
+  @@index([farmId, createdAt])
+  @@map("incident_comments")
   @@schema("health")
 }
 

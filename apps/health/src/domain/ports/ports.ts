@@ -19,6 +19,14 @@ export abstract class IncidentRepository {
 
 export interface MortalityFilter { farmId: string; batchId?: string; cause?: string; from?: Date; to?: Date }
 export interface BatchLosses { batchId: string; total: number; since: number }
+export interface IncidentCommentRecord { id: string; incidentId: string; farmId: string; authorId: string; text: string | null; photo: string | null; createdAt: Date }
+export abstract class IncidentCommentRepository {
+  abstract add(c: IncidentCommentRecord): Promise<void>;
+  abstract listByIncident(incidentId: string): Promise<IncidentCommentRecord[]>;
+  /** Discussions de la ferme, les plus anciennes d'abord. */
+  abstract listByFarm(farmId: string, limit: number): Promise<IncidentCommentRecord[]>;
+}
+
 export abstract class MortalityRepository {
   abstract find(id: string): Promise<Mortality | null>;
   abstract search(filter: MortalityFilter, page: PageRequest): Promise<Page<Mortality>>;

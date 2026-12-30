@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { PageQueryDto } from '@elevage/common';
 import { CareKind, IncidentCategory, IncidentSeverity, IncidentStatus, MortalityCause } from '@elevage/contracts';
 
@@ -91,7 +91,18 @@ export class IncidentDto {
   @ApiProperty() title!: string; @ApiProperty({ nullable: true }) description!: string | null; @ApiProperty({ nullable: true }) affectedCount!: number | null;
   @ApiProperty(dayDoc) observedOn!: string; @ApiProperty({ format: 'uuid' }) reportedBy!: string; @ApiProperty() createdAt!: string;
   @ApiProperty({ nullable: true }) resolvedOn!: string | null; @ApiProperty({ nullable: true }) resolvedBy!: string | null; @ApiProperty({ nullable: true }) resolutionNote!: string | null;
+  @ApiProperty({ description: 'Liste de contrôle : étapes à faire', example: [{ label: 'Isoler les sujets', done: true }] }) checklist!: Array<{ label: string; done: boolean }>;
 }
+export class IncidentCommentDto {
+  @ApiProperty({ format: 'uuid' }) id!: string; @ApiProperty({ format: 'uuid' }) incidentId!: string; @ApiProperty({ format: 'uuid' }) farmId!: string; @ApiProperty({ format: 'uuid' }) authorId!: string;
+  @ApiProperty({ nullable: true }) text!: string | null; @ApiProperty({ nullable: true, description: 'Référence d\u2019un fichier du service media' }) photo!: string | null; @ApiProperty() createdAt!: string;
+}
+export class AddCommentDto {
+  @ApiPropertyOptional({ maxLength: 1000 }) @IsOptional() @IsString() @MaxLength(1000) text?: string;
+  @ApiPropertyOptional({ description: 'Référence de la photo envoyée au service media', maxLength: 200 }) @IsOptional() @IsString() @MaxLength(200) photo?: string;
+}
+export class ChecklistItemDto { @ApiProperty() @IsString() @MinLength(2) @MaxLength(120) label!: string; @ApiProperty() @IsBoolean() done!: boolean }
+export class SetChecklistDto { @ApiProperty({ type: [ChecklistItemDto] }) @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => ChecklistItemDto) items!: ChecklistItemDto[] }
 export class IncidentPageDto { @ApiProperty({ type: [IncidentDto] }) items!: IncidentDto[]; @ApiProperty(meta) meta!: unknown }
 export class MortalityDto {
   @ApiProperty({ format: 'uuid' }) id!: string; @ApiProperty({ format: 'uuid' }) farmId!: string; @ApiProperty({ format: 'uuid' }) batchId!: string; @ApiProperty() count!: number;
