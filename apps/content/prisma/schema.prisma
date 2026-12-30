@@ -43,6 +43,29 @@ model Guide {
   @@schema("content")
 }
 
+/// Annuaire de fournisseurs et d'acheteurs tenu par Open Numeric. La plateforme ne gère aucun paiement entre l'éleveur et le partenaire.
+model Partner {
+  id          String   @id @db.Uuid
+  kind        String
+  name        String
+  phone       String
+  region      String   @default("")
+  species     String[]
+  description String   @default("")
+  /// Façon dont Open Numeric est rémunéré par le partenaire : AD (annonce) ou COMMISSION.
+  model       String   @default("AD")
+  fee         Int      @default(0)
+  visible     Boolean  @default(true)
+  contacts    Int      @default(0)
+  paid        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([visible, kind])
+  @@map("partners")
+  @@schema("content")
+}
+
 model OutboxEvent {
   id          String    @id @db.Uuid
   type        String

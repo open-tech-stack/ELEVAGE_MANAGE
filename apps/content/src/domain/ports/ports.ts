@@ -1,5 +1,6 @@
 import type { Page, Species } from '@elevage/contracts';
 import type { Guide } from '../guide.entity';
+import type { Partner } from '../partner.entity';
 
 export interface PageRequest { page: number; pageSize: number }
 export interface GuideFilter { published?: boolean; species?: string; topic?: string; verification?: string; q?: string }
@@ -19,3 +20,11 @@ export interface FarmContentProfile {
 }
 /** Contenu de la ferme, lu avec le jeton de l'utilisateur : farms décide s'il a le droit de la voir. */
 export abstract class FarmProfilePort { abstract profile(farmId: string, bearer: string): Promise<FarmContentProfile> }
+
+export interface PartnerFilter { visible?: boolean; kind?: string; species?: string }
+export abstract class PartnerRepository {
+  abstract find(id: string): Promise<Partner | null>;
+  abstract list(filter: PartnerFilter): Promise<Partner[]>;
+  abstract save(p: Partner): Promise<void>;
+  abstract delete(id: string): Promise<void>;
+}

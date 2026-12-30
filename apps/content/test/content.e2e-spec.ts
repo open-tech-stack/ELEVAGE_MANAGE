@@ -20,7 +20,7 @@ describe('Service content (bout en bout, vraie base PostgreSQL)', () => {
 
   beforeAll(async () => { ({ app, prisma, farms, tokenFor } = await createContentApp()); });
   afterAll(async () => { await app.close(); });
-  beforeEach(async () => { await prisma.$executeRawUnsafe('TRUNCATE "content"."guides", "content"."outbox_events"'); farms.farms.clear(); });
+  beforeEach(async () => { await prisma.$executeRawUnsafe('TRUNCATE "content"."guides", "content"."partners", "content"."outbox_events"'); farms.farms.clear(); });
 
   describe('rédaction', () => {
     it('crée un brouillon non vérifié, réservé au rôle Contenu', async () => {
@@ -163,5 +163,37 @@ describe('Service content (bout en bout, vraie base PostgreSQL)', () => {
     await verify(g.id, { status: 'VERIFIED', method: 'STANDARD', reference: 'Réf 42' }).expect(200);
     await api().delete(`${V}/content/guides/${g.id}`).set(as(editor, 'CONTENT')).expect(204);
     expect((await prisma.outboxEvent.findMany({ orderBy: { createdAt: 'asc' } })).map((e) => e.type)).toEqual(['content.guide.published', 'content.guide.verification-changed', 'content.guide.deleted']);
+  });
+
+  describe('partenaires', () => {
+    const partner = (over: Record<string, unknown> = {}, who = as(editor, 'CONTENT')) =>
+      api().post(`${V}/content/partners`).set(who).send({ kind: 'VENDOR', name: 'Aliments du Sahel', phone: '70112233', region: 'Ouagadougou', species: ['BROILER'], description: 'Aliment démarrage et croissance', model: 'COMMISSION', fee: 5000, ...over });
+
+    it('est tenu par le rôle Contenu et masque le téléphone aux éleveurs', async () => {
+      await partner({}, as(support, 'SUPPORT')).expect(403);
+      await partner({}, as(owner)).expect(403);
+      const p = (await partner().expect(201)).body;
+      expect(p).toMatchObject({ name: 'Aliments du Sahel', phone: '70112233', model: 'COMMISSION', fee: 5000, contacts: 0, visible: true });
+      const seen = (await api().get(`${V}/content/partners`).set(as(owner)).expect(200)).body;
+      expect(seen).toHaveLength(1); expect(seen[0].phone).toBeUndefined(); expect(seen[0].fee).toBeUndefined();
+    });
+    it('compte les mises en relation et révèle le numéro', async () => {
+      const p = (await partner().expect(201)).body;
+      const c = (await api().post(`${V}/content/partners/${p.id}/contact`).set(as(owner)).expect(200)).body;
+      expect(c).toEqual({ id: p.id, name: 'Aliments du Sahel', phone: '70112233' });
+      await api().post(`${V}/content/partners/${p.id}/contact`).set(as(agent)).expect(200);
+      expect((await api().get(`${V}/content/partners`).set(as(editor, 'CONTENT')).expect(200)).body[0].contacts).toBe(2);
+    });
+    it('cache un partenaire masqué, filtre par espèce et supprime', async () => {
+      const a = (await partner().expect(201)).body;
+      const b = (await partner({ name: 'Alevins du Houet', kind: 'VENDOR', species: ['CATFISH'], visible: false }).expect(201)).body;
+      expect((await api().get(`${V}/content/partners`).set(as(owner)).expect(200)).body.map((x: { name: string }) => x.name)).toEqual(['Aliments du Sahel']);
+      expect((await api().get(`${V}/content/partners`).set(as(editor, 'CONTENT')).expect(200)).body).toHaveLength(2);
+      await api().post(`${V}/content/partners/${b.id}/contact`).set(as(owner)).expect(404);
+      await api().patch(`${V}/content/partners/${b.id}`).set(as(editor, 'CONTENT')).send({ visible: true, paid: true }).expect(200);
+      expect((await api().get(`${V}/content/partners`).query({ species: 'CATFISH' }).set(as(owner)).expect(200)).body.map((x: { name: string }) => x.name)).toEqual(['Alevins du Houet']);
+      await api().delete(`${V}/content/partners/${a.id}`).set(as(editor, 'CONTENT')).expect(204);
+      await api().delete(`${V}/content/partners/${a.id}`).set(as(editor, 'CONTENT')).expect(404);
+    });
   });
 });

@@ -103,6 +103,7 @@ export const FinanceErrorCode = {
 
 export const ContentErrorCode = {
   GuideNotFound: 'GUIDE_NOT_FOUND',
+  PartnerNotFound: 'PARTNER_NOT_FOUND',
   VerificationEvidenceRequired: 'VERIFICATION_EVIDENCE_REQUIRED',
 } as const;
 

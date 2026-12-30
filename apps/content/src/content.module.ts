@@ -13,9 +13,13 @@ import { PrismaGuideRepository } from './infrastructure/persistence/prisma-guide
 import { PrismaOutboxStore } from './infrastructure/persistence/prisma-outbox.store';
 import { PrismaService } from './infrastructure/prisma/prisma.service';
 import { UuidV7Generator } from './infrastructure/uuid-v7.generator';
+import { PartnersController } from './presentation/controllers/partners.controller';
+import { PrismaPartnerRepository } from './infrastructure/persistence/prisma-partner.repository';
+import { PartnerRepository } from './domain/ports/ports';
+import { ContactPartnerUseCase, CreatePartnerUseCase, DeletePartnerUseCase, ListPartnersUseCase, UpdatePartnerUseCase } from './application/use-cases/partner.use-cases';
 import { ContentController } from './presentation/controllers/content.controller';
 
-const USE_CASES = [CreateGuideUseCase, GetGuideUseCase, ListGuidesUseCase, UpdateGuideUseCase, SetPublishedUseCase, VerifyGuideUseCase, DeleteGuideUseCase, RecommendGuidesUseCase, GuideLoader];
+const USE_CASES = [CreateGuideUseCase, GetGuideUseCase, ListGuidesUseCase, UpdateGuideUseCase, SetPublishedUseCase, VerifyGuideUseCase, DeleteGuideUseCase, RecommendGuidesUseCase, GuideLoader, ListPartnersUseCase, CreatePartnerUseCase, UpdatePartnerUseCase, DeletePartnerUseCase, ContactPartnerUseCase];
 
 @Module({})
 export class ContentAppModule implements NestModule {
@@ -29,13 +33,14 @@ export class ContentAppModule implements NestModule {
         MessagingModule.forRoot({ driver: config.EVENT_BUS_DRIVER, redisUrl: config.REDIS_URL }),
         LivenessModule.forRoot(),
       ],
-      controllers: [ContentController],
+      controllers: [ContentController, PartnersController],
       providers: [
         { provide: CONTENT_CONFIG, useValue: config },
         PrismaService,
         { provide: Clock, useClass: SystemClock },
         { provide: IdGenerator, useClass: UuidV7Generator },
         { provide: GuideRepository, useClass: PrismaGuideRepository },
+        { provide: PartnerRepository, useClass: PrismaPartnerRepository },
         { provide: PEER_OPTIONS, useValue: { internalKey: config.INTERNAL_API_KEY, timeoutMs: config.PEER_TIMEOUT_MS } },
         PeerHttpClient,
         { provide: FarmProfilePort, useClass: HttpFarmProfileClient },

@@ -73,3 +73,34 @@ export class RecommendationsDto {
   @ApiProperty({ format: 'uuid' }) farmId!: string; @ApiProperty({ enum: Object.values(Species), isArray: true }) species!: string[];
   @ApiProperty({ type: [RecommendedGuideDto], description: 'Vérifiés d\u2019abord, puis par titre' }) items!: RecommendedGuideDto[];
 }
+
+// --- Partenaires ---
+const PARTNER_KINDS = ['VENDOR', 'BUYER'] as const; const PARTNER_MODELS = ['AD', 'COMMISSION'] as const;
+export class ListPartnersQueryDto {
+  @ApiPropertyOptional({ enum: PARTNER_KINDS }) @IsOptional() @IsEnum(PARTNER_KINDS) kind?: (typeof PARTNER_KINDS)[number];
+  @ApiPropertyOptional({ enum: Object.values(Species) }) @IsOptional() @IsEnum(Species) species?: Species;
+}
+export class CreatePartnerDto {
+  @ApiProperty({ enum: PARTNER_KINDS }) @IsEnum(PARTNER_KINDS) kind!: (typeof PARTNER_KINDS)[number];
+  @ApiProperty() @IsString() @MinLength(2) @MaxLength(100) name!: string;
+  @ApiProperty() @IsString() @MinLength(6) @MaxLength(20) phone!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) region?: string;
+  @ApiPropertyOptional({ enum: Object.values(Species), isArray: true }) @IsOptional() @IsArray() @ArrayMaxSize(10) @IsEnum(Species, { each: true }) species?: Species[];
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(600) description?: string;
+  @ApiPropertyOptional({ enum: PARTNER_MODELS }) @IsOptional() @IsEnum(PARTNER_MODELS) model?: (typeof PARTNER_MODELS)[number];
+  @ApiPropertyOptional({ description: 'Francs CFA' }) @IsOptional() @IsInt() @Min(0) @Max(100_000_000) fee?: number;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() visible?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() paid?: boolean;
+}
+export class UpdatePartnerDto {
+  @ApiPropertyOptional({ enum: PARTNER_KINDS }) @IsOptional() @IsEnum(PARTNER_KINDS) kind?: (typeof PARTNER_KINDS)[number];
+  @ApiPropertyOptional() @IsOptional() @IsString() @MinLength(2) @MaxLength(100) name?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MinLength(6) @MaxLength(20) phone?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) region?: string;
+  @ApiPropertyOptional({ enum: Object.values(Species), isArray: true }) @IsOptional() @IsArray() @ArrayMaxSize(10) @IsEnum(Species, { each: true }) species?: Species[];
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(600) description?: string;
+  @ApiPropertyOptional({ enum: PARTNER_MODELS }) @IsOptional() @IsEnum(PARTNER_MODELS) model?: (typeof PARTNER_MODELS)[number];
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(100_000_000) fee?: number;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() visible?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() paid?: boolean;
+}
