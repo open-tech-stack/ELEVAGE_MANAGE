@@ -25,6 +25,8 @@ export abstract class SaleRepository {
   abstract search(f: SaleFilter, page: PageRequest): Promise<Page<Sale>>;
   abstract save(s: Sale): Promise<void>;
   abstract delete(s: Sale): Promise<void>;
+  /** Animaux vendus par lot (toutes périodes), sans aucun montant. */
+  abstract soldAnimalsByBatch(farmId: string): Promise<Array<{ batchId: string; quantity: number }>>;
   abstract totals(farmId: string, p: Period): Promise<{ total: number; count: number; byBatch: Array<{ batchId: string | null; total: number }> }>;
   abstract deleteByFarm(farmId: string): Promise<number>;
   abstract detachBatch(batchId: string): Promise<number>;

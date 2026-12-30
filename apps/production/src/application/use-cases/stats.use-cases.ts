@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Clock } from '@elevage/common';
 import { BatchEventType } from '@elevage/contracts';
 import { DAY_MS, dayOf, isoDay } from '../../domain/day';
-import { BatchEventRepository, HealthPort, ProtocolApplicationRepository, StockRepository } from '../../domain/ports/ports';
+import { BatchEventRepository, FinancePort, HealthPort, ProtocolApplicationRepository, StockRepository } from '../../domain/ports/ports';
 import { PROTOCOLS } from '../../domain/protocols/protocols.data';
 import { targetWeightG } from '../../domain/protocols/protocol-planner';
 import { ProductionMapper } from '../mappers';
@@ -15,16 +15,17 @@ const round = (n: number, d = 2): number => Math.round(n * 10 ** d) / 10 ** d;
 /** Chiffres d'un lot : aliment distribué, croissance, effectif vivant et indice de consommation. */
 @Injectable()
 export class GetBatchStatsUseCase {
-  constructor(private readonly access: ProductionAccess, private readonly events: BatchEventRepository, private readonly health: HealthPort, private readonly applications: ProtocolApplicationRepository, private readonly clock: Clock) {}
+  constructor(private readonly access: ProductionAccess, private readonly events: BatchEventRepository, private readonly health: HealthPort, private readonly finance: FinancePort, private readonly applications: ProtocolApplicationRepository, private readonly clock: Clock) {}
 
   async execute(c: Caller & { farmId: string; batchId: string }): Promise<BatchStatsView> {
     const farm = await this.access.farm(c.farmId, c.bearer);
     const batch = await this.access.batch(farm, c.batchId, c.bearer);
-    const [f, losses, applied] = await Promise.all([this.events.figures(batch.id), this.health.lossesByBatch(farm.farmId, c.bearer), this.applications.find(batch.id)]);
+    const [f, losses, applied, sales] = await Promise.all([this.events.figures(batch.id), this.health.lossesByBatch(farm.farmId, c.bearer), this.applications.find(batch.id), this.finance.soldByBatch(farm.farmId, c.bearer)]);
+    const sold = sales.get(batch.id) ?? 0;
     const template = PROTOCOLS.find((t) => t.species === batch.species);
     const day = Math.max(1, Math.floor((dayOf(this.clock.now()).getTime() - batch.startedOn.getTime()) / DAY_MS) + 1);
     const declared = losses.get(batch.id) ?? null;
-    const liveCount = declared === null ? null : Math.max(0, batch.initialCount + f.added - f.lost - declared);
+    const liveCount = declared === null ? null : Math.max(0, batch.initialCount + f.added - f.lost - declared - sold);
     const last = f.weighings.at(-1) ?? null;
     const target = template ? round(targetWeightG(template, day), 0) : null;
     let fcr: number | null = null;
@@ -33,7 +34,7 @@ export class GetBatchStatsUseCase {
       if (gain > 0 && f.feedKg > 0) fcr = round(f.feedKg / gain);
     }
     return {
-      batchId: batch.id, name: batch.name, startedOn: isoDay(batch.startedOn), dayOfCycle: day, initialCount: batch.initialCount, added: f.added, lost: f.lost, declaredLosses: declared, liveCount,
+      batchId: batch.id, name: batch.name, startedOn: isoDay(batch.startedOn), dayOfCycle: day, initialCount: batch.initialCount, added: f.added, lost: f.lost, declaredLosses: declared, sold, liveCount,
       feedKg: f.feedKg, feedingsCount: f.feedingsCount, lastWeighing: last ? { on: isoDay(last.on), avgWeightG: last.avgWeightG } : null, weighings: f.weighings.map((w) => ({ on: isoDay(w.on), avgWeightG: w.avgWeightG })),
       targetWeightG: target, weightGapPercent: last && target ? round(((last.avgWeightG - target) / target) * 100, 1) : null, fcr,
       lastWater: f.lastWater ? { on: isoDay(f.lastWater.on), temp: f.lastWater.temp, ph: f.lastWater.ph, o2: f.lastWater.o2 } : null, protocolApplied: !!applied,

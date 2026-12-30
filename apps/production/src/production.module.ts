@@ -10,8 +10,8 @@ import { DeleteBatchEventUseCase, ListBatchEventsUseCase, RecordBatchEventUseCas
 import { ApplyProtocolUseCase, GetProtocolUseCase, ListProtocolsUseCase } from './application/use-cases/protocol.use-cases';
 import { GetBatchStatsUseCase, GetProductionSummaryUseCase } from './application/use-cases/stats.use-cases';
 import { CreateStockItemUseCase, DeleteStockItemUseCase, ListStockMovesUseCase, ListStockUseCase, MoveStockUseCase, UpdateStockItemUseCase } from './application/use-cases/stock.use-cases';
-import { BatchEventRepository, EntitlementsPort, FarmPort, HealthPort, ProtocolApplicationRepository, StockRepository, TasksPort } from './domain/ports/ports';
-import { HttpEntitlementsClient, HttpFarmClient, HttpHealthClient, HttpTasksClient } from './infrastructure/clients/http-clients';
+import { BatchEventRepository, EntitlementsPort, FarmPort, FinancePort, HealthPort, ProtocolApplicationRepository, StockRepository, TasksPort } from './domain/ports/ports';
+import { HttpEntitlementsClient, HttpFarmClient, HttpHealthClient, HttpFinanceClient, HttpTasksClient } from './infrastructure/clients/http-clients';
 import { FarmEventsConsumer } from './infrastructure/consumers/farm-events.consumer';
 import { OutboxWriter } from './infrastructure/persistence/outbox-writer';
 import { PrismaBatchEventRepository } from './infrastructure/persistence/prisma-batch-event.repository';
@@ -55,6 +55,7 @@ export class ProductionAppModule implements NestModule {
         { provide: EntitlementsPort, useClass: HttpEntitlementsClient },
         { provide: TasksPort, useClass: HttpTasksClient },
         { provide: HealthPort, useClass: HttpHealthClient },
+        { provide: FinancePort, useClass: HttpFinanceClient },
         { provide: OutboxStore, useClass: PrismaOutboxStore },
         ...outboxProviders({ intervalMs: config.OUTBOX_INTERVAL_MS }),
         OutboxWriter, ProductionMapper, ProductionAccess, FarmEventsConsumer,

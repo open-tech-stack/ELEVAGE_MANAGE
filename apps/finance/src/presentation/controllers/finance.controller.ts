@@ -7,10 +7,10 @@ import { parseDay } from '../../domain/day';
 import { DeleteExpenseUseCase, ListExpensesUseCase, RecordExpenseUseCase, ReviewExpenseUseCase, UpdateExpenseUseCase } from '../../application/use-cases/expense.use-cases';
 import { AdjustPayrollUseCase, CreatePayrollUseCase, DeletePayrollUseCase, ListPayrollUseCase, PayPayrollUseCase, ProposePayrollUseCase } from '../../application/use-cases/payroll.use-cases';
 import { DeleteSaleUseCase, ListSalesUseCase, RecordSaleUseCase, UpdateSaleUseCase } from '../../application/use-cases/sale.use-cases';
-import { GetFinanceSummaryUseCase } from '../../application/use-cases/summary.use-cases';
+import { GetFinanceSummaryUseCase, GetSoldAnimalsUseCase } from '../../application/use-cases/summary.use-cases';
 import { ApiErrorDto } from '../dto/error.dto';
 import {
-  AdjustPayrollDto, ReviewExpenseDto, CreatePayrollDto, ExpenseDto, ExpensePageDto, FinanceSummaryDto, ListExpensesQueryDto, ListPayrollQueryDto, ListSalesQueryDto, PayPayrollDto, PayrollDto, PayrollPageDto, PayrollProposalDto,
+  FarmQueryDto, AdjustPayrollDto, ReviewExpenseDto, CreatePayrollDto, ExpenseDto, ExpensePageDto, FinanceSummaryDto, ListExpensesQueryDto, ListPayrollQueryDto, ListSalesQueryDto, PayPayrollDto, PayrollDto, PayrollPageDto, PayrollProposalDto,
   PayrollProposalQueryDto, RecordExpenseDto, RecordSaleDto, SaleDto, SalePageDto, SaleResultDto, SummaryQueryDto, UpdateExpenseDto, UpdateSaleDto,
 } from '../dto/finance.dto';
 
@@ -26,10 +26,16 @@ export class FinanceController {
     private readonly recordExpense: RecordExpenseUseCase, private readonly updateExpense: UpdateExpenseUseCase, private readonly deleteExpense: DeleteExpenseUseCase, private readonly listExpenses: ListExpensesUseCase,
     private readonly recordSale: RecordSaleUseCase, private readonly updateSale: UpdateSaleUseCase, private readonly deleteSale: DeleteSaleUseCase, private readonly listSales: ListSalesUseCase,
     private readonly propose: ProposePayrollUseCase, private readonly createPayroll: CreatePayrollUseCase, private readonly pay: PayPayrollUseCase, private readonly deletePayroll: DeletePayrollUseCase,
-    private readonly listPayroll: ListPayrollUseCase, private readonly summary: GetFinanceSummaryUseCase, private readonly review: ReviewExpenseUseCase, private readonly adjust: AdjustPayrollUseCase,
+    private readonly listPayroll: ListPayrollUseCase, private readonly summary: GetFinanceSummaryUseCase, private readonly soldAnimals: GetSoldAnimalsUseCase, private readonly review: ReviewExpenseUseCase, private readonly adjust: AdjustPayrollUseCase,
   ) {}
 
   private c(p: Principal, req: Request) { return { userId: p.userId, bearer: bearerOf(req) }; }
+
+  @Get('sold-animals')
+  @ApiOperation({ summary: 'Animaux vendus par lot', description: 'Quantités seulement, sans montant ; lisible par tout membre de la ferme. Sert à calculer l\u2019effectif vivant.' })
+  doSoldAnimals(@Query() q: FarmQueryDto, @CurrentPrincipal() p: Principal, @Req() req: Request): Promise<{ batches: Array<{ batchId: string; sold: number }> }> {
+    return this.soldAnimals.execute({ ...this.c(p, req), farmId: q.farmId });
+  }
 
   @Get('summary')
   @ApiOperation({ summary: 'Bilan de la ferme sur une période', description: 'Ventes, dépenses, paie payée, résultat et marge par lot. Mois en cours par défaut. Réservé au propriétaire.' })

@@ -7,7 +7,7 @@ import { Entitlements } from '@elevage/contracts';
 import { ProductionAppModule } from '../src/production.module';
 import { productionEnvSchema } from '../src/config/production.config';
 import { FarmNotFoundError } from '../src/domain/errors';
-import { BatchInfo, EntitlementsPort, FarmAccessInfo, FarmPort, FarmRole, HealthPort, NewTaskRequest, TasksPort } from '../src/domain/ports/ports';
+import { BatchInfo, EntitlementsPort, FarmAccessInfo, FarmPort, FarmRole, FinancePort, HealthPort, NewTaskRequest, TasksPort } from '../src/domain/ports/ports';
 import { FarmEventsConsumer } from '../src/infrastructure/consumers/farm-events.consumer';
 import { PrismaService } from '../src/infrastructure/prisma/prisma.service';
 
@@ -55,17 +55,22 @@ export class FakeHealth extends HealthPort {
   async lossesByBatch(): Promise<Map<string, number>> { return this.losses; }
 }
 
+export class FakeFinance extends FinancePort {
+  sold = new Map<string, number>();
+  async soldByBatch(): Promise<Map<string, number>> { return this.sold; }
+}
+
 export async function createProductionApp() {
   const config = loadConfig(productionEnvSchema, {
     NODE_ENV: 'test', LOG_LEVEL: 'silent', SWAGGER_ENABLED: 'false', PRODUCTION_DATABASE_URL: baseUrl.replace(/schema=\w+/, 'schema=production'),
     JWT_PUBLIC_KEY: Buffer.from(publicKey).toString('base64'), INTERNAL_API_KEY: 'cle-de-test-interne-0123456789', OUTBOX_INTERVAL_MS: '0',
   });
-  const entitlements = new FakeEntitlements(); const farms = new FakeFarms(); const tasks = new FakeTasks(); const health = new FakeHealth();
-  const moduleRef = await Test.createTestingModule({ imports: [ProductionAppModule.register(config)] }).overrideProvider(EntitlementsPort).useValue(entitlements).overrideProvider(FarmPort).useValue(farms).overrideProvider(TasksPort).useValue(tasks).overrideProvider(HealthPort).useValue(health).compile();
+  const entitlements = new FakeEntitlements(); const farms = new FakeFarms(); const tasks = new FakeTasks(); const health = new FakeHealth(); const finance = new FakeFinance();
+  const moduleRef = await Test.createTestingModule({ imports: [ProductionAppModule.register(config)] }).overrideProvider(EntitlementsPort).useValue(entitlements).overrideProvider(FarmPort).useValue(farms).overrideProvider(TasksPort).useValue(tasks).overrideProvider(HealthPort).useValue(health).overrideProvider(FinancePort).useValue(finance).compile();
   const app: INestApplication = moduleRef.createNestApplication();
   configureApp(app);
   await app.init();
   const jwt = new JwtService({});
   const tokenFor = (userId: string) => jwt.sign({ sub: userId, sid: randomUUID(), plat: 'NONE' }, { privateKey, algorithm: 'RS256', expiresIn: 600 });
-  return { app, prisma: app.get(PrismaService), entitlements, farms, tasks, health, consumer: app.get(FarmEventsConsumer), tokenFor };
+  return { app, prisma: app.get(PrismaService), entitlements, farms, tasks, health, finance, consumer: app.get(FarmEventsConsumer), tokenFor };
 }

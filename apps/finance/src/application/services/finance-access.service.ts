@@ -14,6 +14,9 @@ export class FinanceAccess {
     return farm;
   }
 
+  /** Tout membre de la ferme (lecture de données sans montant). */
+  async member(farmId: string, bearer: string): Promise<FarmAccessInfo> { return this.farms.access(farmId, bearer); }
+
   /** Propriétaire ou superviseur : le superviseur peut proposer des dépenses, jamais lire les finances. */
   async manager(farmId: string, bearer: string): Promise<FarmAccessInfo> {
     const farm = await this.farms.access(farmId, bearer);

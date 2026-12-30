@@ -43,6 +43,12 @@ describe('Service finance (bout en bout, vraie base PostgreSQL)', () => {
       expect((await expense({}, stranger).expect(404)).body.code).toBe('FARM_NOT_FOUND');
       await api().post(`${V}/finance/expenses`).send({}).expect(401);
     });
+    it('donne aux membres les animaux vendus par lot, sans montant', async () => {
+      await sale({ batchId: batch, quantity: 40 }).expect(201); await sale({ batchId: batch, quantity: 10 }).expect(201); await sale({ batchId: batch2, kind: 'BYPRODUCT', quantity: 5 }).expect(201);
+      const r = (await api().get(`${V}/finance/sold-animals`).query({ farmId: farm }).set(as(agent)).expect(200)).body;
+      expect(r.batches).toEqual([{ batchId: batch, sold: 50 }]);
+      await api().get(`${V}/finance/sold-animals`).query({ farmId: farm }).set(as(stranger)).expect(404);
+    });
     it('cache les enregistrements d\u2019une autre ferme', async () => {
       const e = (await expense().expect(201)).body;
       await api().patch(`${V}/finance/expenses/${e.id}`).set(as(stranger)).send({ amount: 1 }).expect(404);

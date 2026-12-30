@@ -3,7 +3,7 @@ import { ServiceUnavailableError, ValidationError } from '@elevage/common';
 import { Entitlements, ServiceName } from '@elevage/contracts';
 import { PeerHttpClient } from '@elevage/discovery';
 import { FarmNotFoundError } from '../../domain/errors';
-import { BatchInfo, EntitlementsPort, FarmAccessInfo, FarmPort, HealthPort, NewTaskRequest, TasksPort } from '../../domain/ports/ports';
+import { BatchInfo, EntitlementsPort, FarmAccessInfo, FarmPort, FinancePort, HealthPort, NewTaskRequest, TasksPort } from '../../domain/ports/ports';
 
 @Injectable()
 export class HttpEntitlementsClient extends EntitlementsPort {
@@ -54,6 +54,18 @@ export class HttpHealthClient extends HealthPort {
     try {
       const r = await this.http.call<{ batches?: Array<{ batchId: string; totalLosses: number }> }>(ServiceName.Health, 'GET', `/health/summary?farmId=${farmId}`, { bearer });
       return new Map(r.status === 200 ? (r.body.batches ?? []).map((b) => [b.batchId, b.totalLosses]) : []);
+    } catch { return new Map(); }
+  }
+}
+
+/** Animaux vendus par lot, lus dans le service finance (quantités seulement). Sans réponse, l'effectif ne les déduit pas. */
+@Injectable()
+export class HttpFinanceClient extends FinancePort {
+  constructor(private readonly http: PeerHttpClient) { super(); }
+  async soldByBatch(farmId: string, bearer: string): Promise<Map<string, number>> {
+    try {
+      const r = await this.http.call<{ batches?: Array<{ batchId: string; sold: number }> }>(ServiceName.Finance, 'GET', `/finance/sold-animals?farmId=${farmId}`, { bearer });
+      return new Map(r.status === 200 ? (r.body.batches ?? []).map((b) => [b.batchId, b.sold]) : []);
     } catch { return new Map(); }
   }
 }

@@ -4,13 +4,13 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FarmEvents } from '@elevage/contracts';
 import { PrismaService } from '../src/infrastructure/prisma/prisma.service';
-import { FakeEntitlements, FakeFarms, FakeHealth, FakeTasks, createProductionApp, uidOf } from './helpers';
+import { FakeEntitlements, FakeFarms, FakeFinance, FakeHealth, FakeTasks, createProductionApp, uidOf } from './helpers';
 
 const V = '/api/v1';
 const day = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
 describe('Service production (bout en bout, vraie base PostgreSQL)', () => {
-  let app: INestApplication; let prisma: PrismaService; let ent: FakeEntitlements; let farms: FakeFarms; let tasks: FakeTasks; let health: FakeHealth;
+  let app: INestApplication; let prisma: PrismaService; let ent: FakeEntitlements; let farms: FakeFarms; let tasks: FakeTasks; let health: FakeHealth; let finance: FakeFinance;
   let tokenFor: (id: string) => string; let consumer: Awaited<ReturnType<typeof createProductionApp>>['consumer'];
   const owner = randomUUID(); const sup = randomUUID(); const agent = randomUUID(); const stranger = randomUUID();
   const batch = randomUUID(); const closed = randomUUID();
@@ -21,11 +21,11 @@ describe('Service production (bout en bout, vraie base PostgreSQL)', () => {
   const newItem = (over: Record<string, unknown> = {}, id = owner) => api().post(`${V}/production/stock`).set(as(id)).send({ farmId: farm, species: 'BROILER', name: 'Aliment chair', unit: 'kg', qty: 100, dailyUse: 40, unitCost: 400, ...over });
   const stock = async (id = owner) => (await api().get(`${V}/production/stock`).query({ farmId: farm }).set(as(id)).expect(200)).body as Array<{ id: string; qty: number; low: boolean; daysLeft: number | null }>;
 
-  beforeAll(async () => { ({ app, prisma, entitlements: ent, farms, tasks, health, tokenFor, consumer } = await createProductionApp()); });
+  beforeAll(async () => { ({ app, prisma, entitlements: ent, farms, tasks, health, finance, tokenFor, consumer } = await createProductionApp()); });
   afterAll(async () => { await app.close(); });
   beforeEach(async () => {
     await prisma.$executeRawUnsafe('TRUNCATE "production"."batch_events", "production"."stock_items", "production"."stock_moves", "production"."protocol_applications", "production"."outbox_events"');
-    ent.locked.clear(); farms.farms.clear(); tasks.created = []; tasks.failAfter = null; health.losses.clear();
+    ent.locked.clear(); farms.farms.clear(); tasks.created = []; tasks.failAfter = null; health.losses.clear(); finance.sold.clear();
     farm = farms.add(owner, [{ userId: sup, role: 'SUPERVISOR' }, { userId: agent, role: 'AGENT' }], [
       { id: batch, name: 'Lot chair 1', species: 'BROILER', initialCount: 500, startedOn: new Date(`${day(-20)}T00:00:00Z`), active: true },
       { id: closed, name: 'Ancien lot', species: 'BROILER', initialCount: 50, startedOn: new Date(`${day(-90)}T00:00:00Z`), active: false },
@@ -191,11 +191,17 @@ describe('Service production (bout en bout, vraie base PostgreSQL)', () => {
       health.losses.set(batch, 15);
       const s = (await api().get(`${V}/production/batches/${batch}/stats`).query({ farmId: farm }).set(as(agent)).expect(200)).body;
       expect(s).toMatchObject({ batchId: batch, initialCount: 500, added: 20, lost: 5, declaredLosses: 15, liveCount: 500, feedKg: 250, feedingsCount: 2, dayOfCycle: 21, protocolApplied: false });
+      expect(s.sold).toBe(0);
       expect(s.lastWeighing.avgWeightG).toBe(900); expect(s.weighings).toHaveLength(2);
       expect(s.lastWater).toMatchObject({ ph: 7, temp: 26 });
       // gain = 500 × 0,9 − 520 × 0,042 = 428,16 kg → 250 / 428,16 ≈ 0,58
       expect(s.fcr).toBeCloseTo(0.58, 2);
       expect(s.targetWeightG).toBeGreaterThan(0); expect(typeof s.weightGapPercent).toBe('number');
+    });
+    it('déduit les animaux vendus de l\u2019effectif vivant', async () => {
+      health.losses.set(batch, 10); finance.sold.set(batch, 120);
+      const s = (await api().get(`${V}/production/batches/${batch}/stats`).query({ farmId: farm }).set(as(agent)).expect(200)).body;
+      expect(s).toMatchObject({ sold: 120, declaredLosses: 10, liveCount: 370 });
     });
     it('laisse l\u2019indice vide sans pesée ni suivi des pertes', async () => {
       await event({ kg: 100 }).expect(201);

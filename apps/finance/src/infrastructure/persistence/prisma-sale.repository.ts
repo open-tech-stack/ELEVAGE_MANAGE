@@ -41,6 +41,10 @@ export class PrismaSaleRepository extends SaleRepository {
     const [all, batch] = await Promise.all([this.prisma.sale.aggregate({ where, _sum: { total: true }, _count: true }), this.prisma.sale.groupBy({ by: ['batchId'], where, _sum: { total: true } })]);
     return { total: all._sum.total ?? 0, count: all._count, byBatch: batch.map((b) => ({ batchId: b.batchId, total: b._sum.total ?? 0 })) };
   }
+  async soldAnimalsByBatch(farmId: string): Promise<Array<{ batchId: string; quantity: number }>> {
+    const rows = await this.prisma.sale.groupBy({ by: ['batchId'], where: { farmId, kind: 'ANIMALS', batchId: { not: null } }, _sum: { quantity: true } });
+    return rows.map((r) => ({ batchId: r.batchId as string, quantity: r._sum.quantity ?? 0 }));
+  }
   async deleteByFarm(farmId: string): Promise<number> { return (await this.prisma.sale.deleteMany({ where: { farmId } })).count; }
   async detachBatch(batchId: string): Promise<number> { return (await this.prisma.sale.updateMany({ where: { batchId }, data: { batchId: null } })).count; }
 }

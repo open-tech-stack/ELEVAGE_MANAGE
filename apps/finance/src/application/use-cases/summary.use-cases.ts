@@ -30,3 +30,13 @@ export class GetFinanceSummaryUseCase {
     };
   }
 }
+
+/** Animaux vendus par lot : seulement des quantités, jamais de montants. Tout membre de la ferme peut les lire, car l'effectif vivant en dépend. */
+@Injectable()
+export class GetSoldAnimalsUseCase {
+  constructor(private readonly access: FinanceAccess, private readonly sales: SaleRepository) {}
+  async execute(c: Caller & { farmId: string }): Promise<{ batches: Array<{ batchId: string; sold: number }> }> {
+    await this.access.member(c.farmId, c.bearer);
+    return { batches: (await this.sales.soldAnimalsByBatch(c.farmId)).map((r) => ({ batchId: r.batchId, sold: r.quantity })) };
+  }
+}

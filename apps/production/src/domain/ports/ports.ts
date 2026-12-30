@@ -65,4 +65,5 @@ export interface NewTaskRequest { farmId: string; batchId: string; title: string
 /** Création de tâches chez le service tasks, avec le jeton du responsable : les droits sont vérifiés là-bas. */
 export abstract class TasksPort { abstract create(task: NewTaskRequest, bearer: string): Promise<void> }
 /** Pertes déclarées dans le service health : servent à estimer l'effectif vivant d'un lot. */
+export abstract class FinancePort { abstract soldByBatch(farmId: string, bearer: string): Promise<Map<string, number>> }
 export abstract class HealthPort { abstract lossesByBatch(farmId: string, bearer: string): Promise<Map<string, number>> }
