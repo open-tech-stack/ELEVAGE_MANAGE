@@ -10,7 +10,7 @@ const V = '/api/v1';
 const hours = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
 
 describe('Service tasks (bout en bout, vraie base PostgreSQL)', () => {
-  let app: INestApplication; let prisma: PrismaService; let ent: FakeEntitlements; let farms: FakeFarms; let tokenFor: (id: string) => string; let consumer: Awaited<ReturnType<typeof createTasksApp>>['consumer'];
+  let app: INestApplication; let prisma: PrismaService; let ent: FakeEntitlements; let farms: FakeFarms; let tokenFor: (id: string, plat?: string) => string; let consumer: Awaited<ReturnType<typeof createTasksApp>>['consumer'];
   const owner = randomUUID(); const sup = randomUUID(); const agent = randomUUID(); const agent2 = randomUUID(); const stranger = randomUUID();
   const batch = randomUUID();
   let farm: string;
@@ -27,6 +27,13 @@ describe('Service tasks (bout en bout, vraie base PostgreSQL)', () => {
   });
 
   describe('création et assignation', () => {
+    it('donne à la console les tâches faites et la dernière activité par ferme', async () => {
+      await create({ assigneeId: agent }).expect(201);
+      await api().get(`${V}/tasks/platform/farm-stats`).set(as(owner)).expect(403);
+      const r = await api().get(`${V}/tasks/platform/farm-stats`).set({ Authorization: `Bearer ${tokenFor(randomUUID(), 'SUPPORT')}` }).expect(200);
+      expect(r.body.find((x: { farmId: string }) => x.farmId === farm)).toMatchObject({ tasksDone: 0 });
+      expect(r.body.find((x: { farmId: string }) => x.farmId === farm).lastActivity).toEqual(expect.any(String));
+    });
     it('crée une tâche assignée à un agent', async () => {
       const res = await create({ assigneeId: agent, batchId: batch, priority: 'HIGH', description: 'Matin' }).expect(201);
       expect(res.body).toMatchObject({ title: 'Nourrir le lot 1', status: 'TODO', priority: 'HIGH', overdue: false, assignee: { id: agent, name: 'Issa' }, batchId: batch, recurrence: 'NONE', createdBy: owner });

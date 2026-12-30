@@ -20,6 +20,9 @@ import { PrismaProtocolRepository } from './infrastructure/persistence/prisma-pr
 import { PrismaStockRepository } from './infrastructure/persistence/prisma-stock.repository';
 import { PrismaService } from './infrastructure/prisma/prisma.service';
 import { UuidV7Generator } from './infrastructure/uuid-v7.generator';
+import { ProductionPlatformController } from './presentation/controllers/platform.controller';
+import { PrismaPlatformStatsReader } from './infrastructure/persistence/prisma-platform-stats';
+import { PlatformStatsReader } from './domain/ports/platform-stats';
 import { ProductionController } from './presentation/controllers/production.controller';
 
 const USE_CASES = [
@@ -39,10 +42,11 @@ export class ProductionAppModule implements NestModule {
         MessagingModule.forRoot({ driver: config.EVENT_BUS_DRIVER, redisUrl: config.REDIS_URL }),
         LivenessModule.forRoot(),
       ],
-      controllers: [ProductionController],
+      controllers: [ProductionController, ProductionPlatformController],
       providers: [
         { provide: PRODUCTION_CONFIG, useValue: config },
         PrismaService,
+        { provide: PlatformStatsReader, useClass: PrismaPlatformStatsReader },
         { provide: Clock, useClass: SystemClock },
         { provide: IdGenerator, useClass: UuidV7Generator },
         PrismaStockRepository,

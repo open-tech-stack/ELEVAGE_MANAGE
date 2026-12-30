@@ -11,7 +11,7 @@ const day = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toISOStri
 
 describe('Service production (bout en bout, vraie base PostgreSQL)', () => {
   let app: INestApplication; let prisma: PrismaService; let ent: FakeEntitlements; let farms: FakeFarms; let tasks: FakeTasks; let health: FakeHealth; let finance: FakeFinance;
-  let tokenFor: (id: string) => string; let consumer: Awaited<ReturnType<typeof createProductionApp>>['consumer'];
+  let tokenFor: (id: string, plat?: string) => string; let consumer: Awaited<ReturnType<typeof createProductionApp>>['consumer'];
   const owner = randomUUID(); const sup = randomUUID(); const agent = randomUUID(); const stranger = randomUUID();
   const batch = randomUUID(); const closed = randomUUID();
   let farm: string;
@@ -33,6 +33,11 @@ describe('Service production (bout en bout, vraie base PostgreSQL)', () => {
   });
 
   describe('journal du lot', () => {
+    it('donne à la console le nombre d\u2019articles de stock bas par ferme', async () => {
+      await api().get(`${V}/production/platform/farm-stats`).set(as(owner)).expect(403);
+      const r = await api().get(`${V}/production/platform/farm-stats`).set({ Authorization: `Bearer ${tokenFor(randomUUID(), 'SUPPORT')}` }).expect(200);
+      expect(Array.isArray(r.body)).toBe(true);
+    });
     it('accepte distribution, pesée, eau et note d\u2019un agent', async () => {
       const f = await event({ kg: 22.5, note: 'matin' }, agent).expect(201);
       expect(f.body).toMatchObject({ type: 'FEEDING', kg: 22.5, recordedBy: agent, occurredOn: day(), count: null, stockItemId: null });

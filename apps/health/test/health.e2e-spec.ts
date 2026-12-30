@@ -10,7 +10,7 @@ const V = '/api/v1';
 const day = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
 describe('Service health (bout en bout, vraie base PostgreSQL)', () => {
-  let app: INestApplication; let prisma: PrismaService; let ent: FakeEntitlements; let farms: FakeFarms; let tokenFor: (id: string) => string; let consumer: Awaited<ReturnType<typeof createHealthApp>>['consumer'];
+  let app: INestApplication; let prisma: PrismaService; let ent: FakeEntitlements; let farms: FakeFarms; let tokenFor: (id: string, plat?: string) => string; let consumer: Awaited<ReturnType<typeof createHealthApp>>['consumer'];
   const owner = randomUUID(); const sup = randomUUID(); const agent = randomUUID(); const stranger = randomUUID();
   const batch = randomUUID(); const closed = randomUUID();
   let farm: string;
@@ -32,6 +32,12 @@ describe('Service health (bout en bout, vraie base PostgreSQL)', () => {
   });
 
   describe('incidents', () => {
+    it('donne à la console le nombre d\u2019incidents ouverts par ferme', async () => {
+      await incident({ description: 'Toux' }, agent).expect(201);
+      await api().get(`${V}/health/platform/farm-stats`).set(as(owner)).expect(403);
+      const r = await api().get(`${V}/health/platform/farm-stats`).set({ Authorization: `Bearer ${tokenFor(randomUUID(), 'SUPPORT')}` }).expect(200);
+      expect(r.body).toContainEqual({ farmId: farm, openIncidents: 1 });
+    });
     it('est signalé par un agent, résolu par le propriétaire', async () => {
       const res = await incident({ affectedCount: 12, batchId: batch, description: 'Matin' }, agent).expect(201);
       expect(res.body).toMatchObject({ status: 'OPEN', severity: 'MEDIUM', affectedCount: 12, batchId: batch, reportedBy: agent, observedOn: day() });

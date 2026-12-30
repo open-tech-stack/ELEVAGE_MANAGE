@@ -15,6 +15,9 @@ import { PrismaOutboxStore } from './infrastructure/persistence/prisma-outbox.st
 import { PrismaTaskRepository } from './infrastructure/persistence/prisma-task.repository';
 import { PrismaService } from './infrastructure/prisma/prisma.service';
 import { UuidV7Generator } from './infrastructure/uuid-v7.generator';
+import { TasksPlatformController } from './presentation/controllers/platform.controller';
+import { PrismaPlatformStatsReader } from './infrastructure/persistence/prisma-platform-stats';
+import { PlatformStatsReader } from './domain/ports/platform-stats';
 import { TasksController } from './presentation/controllers/tasks.controller';
 
 const USE_CASES = [CreateTaskUseCase, UpdateTaskUseCase, CompleteTaskUseCase, CancelTaskUseCase, DeleteTaskUseCase, GetTaskUseCase, ListTasksUseCase, ListMyTasksUseCase, GetSummaryUseCase, RequestPostponeUseCase, ReviewTaskUseCase];
@@ -31,10 +34,11 @@ export class TasksModule implements NestModule {
         MessagingModule.forRoot({ driver: config.EVENT_BUS_DRIVER, redisUrl: config.REDIS_URL }),
         HealthModule.forRoot(),
       ],
-      controllers: [TasksController],
+      controllers: [TasksController, TasksPlatformController],
       providers: [
         { provide: TASKS_CONFIG, useValue: config },
         PrismaService,
+        { provide: PlatformStatsReader, useClass: PrismaPlatformStatsReader },
         { provide: Clock, useClass: SystemClock },
         { provide: IdGenerator, useClass: UuidV7Generator },
         { provide: TaskRepository, useClass: PrismaTaskRepository },

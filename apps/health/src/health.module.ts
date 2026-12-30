@@ -21,6 +21,9 @@ import { PrismaMortalityRepository } from './infrastructure/persistence/prisma-m
 import { PrismaOutboxStore } from './infrastructure/persistence/prisma-outbox.store';
 import { PrismaService } from './infrastructure/prisma/prisma.service';
 import { UuidV7Generator } from './infrastructure/uuid-v7.generator';
+import { HealthPlatformController } from './presentation/controllers/platform.controller';
+import { PrismaPlatformStatsReader } from './infrastructure/persistence/prisma-platform-stats';
+import { PlatformStatsReader } from './domain/ports/platform-stats';
 import { HealthController } from './presentation/controllers/health.controller';
 
 const USE_CASES = [
@@ -41,10 +44,11 @@ export class HealthAppModule implements NestModule {
         MessagingModule.forRoot({ driver: config.EVENT_BUS_DRIVER, redisUrl: config.REDIS_URL }),
         LivenessModule.forRoot(),
       ],
-      controllers: [HealthController],
+      controllers: [HealthController, HealthPlatformController],
       providers: [
         { provide: HEALTH_CONFIG, useValue: config },
         PrismaService,
+        { provide: PlatformStatsReader, useClass: PrismaPlatformStatsReader },
         { provide: Clock, useClass: SystemClock },
         { provide: IdGenerator, useClass: UuidV7Generator },
         { provide: IncidentRepository, useClass: PrismaIncidentRepository },
