@@ -48,6 +48,7 @@ export const BillingErrorCode = {
 
 export const FarmsErrorCode = {
   FarmNotFound: 'FARM_NOT_FOUND',
+  FarmSuspended: 'FARM_SUSPENDED',
   LastFarm: 'LAST_FARM',
   FarmHasActiveBatches: 'FARM_HAS_ACTIVE_BATCHES',
   MemberNotFound: 'MEMBER_NOT_FOUND',

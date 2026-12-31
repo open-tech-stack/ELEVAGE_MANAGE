@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ServiceUnavailableError } from '@elevage/common';
+import { FarmSuspendedError, ServiceUnavailableError } from '@elevage/common';
 import { Entitlements, SalaryPeriod, ServiceName } from '@elevage/contracts';
 import { PeerHttpClient } from '@elevage/discovery';
 import { FarmNotFoundError } from '../../domain/errors';
@@ -23,6 +23,7 @@ export class HttpFarmClient extends FarmPort {
   private async get<T>(path: string, bearer: string): Promise<T> {
     const r = await this.http.call<T>(ServiceName.Farms, 'GET', path, { bearer });
     if (r.status === 404) throw new FarmNotFoundError();
+    if (r.status === 423) throw new FarmSuspendedError((r.body as { message?: string } | undefined)?.message);
     if (r.status !== 200) throw new ServiceUnavailableError('Impossible de lire la ferme', { service: ServiceName.Farms, status: r.status });
     return r.body;
   }

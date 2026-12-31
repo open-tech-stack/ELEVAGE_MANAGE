@@ -15,6 +15,8 @@ export const FarmEvents = {
   FarmCreated: 'farms.farm.created',
   FarmUpdated: 'farms.farm.updated',
   FarmDeleted: 'farms.farm.deleted',
+  FarmSuspended: 'farms.farm.suspended',
+  FarmResumed: 'farms.farm.resumed',
   MemberAdded: 'farms.member.added',
   MemberUpdated: 'farms.member.updated',
   MemberRemoved: 'farms.member.removed',

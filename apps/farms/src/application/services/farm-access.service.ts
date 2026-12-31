@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { FarmSuspendedError } from '@elevage/common';
 import type { Entitlements } from '@elevage/contracts';
 import { Farm } from '../../domain/farm.entity';
 import { FarmNotFoundError, PlanLimitReachedError, SubscriptionLockedError } from '../../domain/errors';
@@ -13,9 +14,15 @@ export interface FarmContext { farm: Farm; member: Member | null }
 export class FarmAccess {
   constructor(private readonly farms: FarmRepository, private readonly members: MemberRepository, private readonly entitlements: EntitlementsPort) {}
 
+  /** Une ferme suspendue par Open Numeric ne répond plus (423) : le motif est dit à l'utilisateur. */
+  static assertActive(farm: Farm): void {
+    if (farm.isSuspended) throw new FarmSuspendedError(`Cette ferme est suspendue par Open Numeric : ${farm.snapshot.suspendedReason}`, { reason: farm.snapshot.suspendedReason });
+  }
+
   async ownedFarm(farmId: string, userId: string): Promise<Farm> {
     const farm = await this.farms.find(farmId);
     if (!farm || !farm.isOwnedBy(userId)) throw new FarmNotFoundError();
+    FarmAccess.assertActive(farm);
     return farm;
   }
 
@@ -23,9 +30,10 @@ export class FarmAccess {
   async readableFarm(farmId: string, userId: string): Promise<FarmContext> {
     const farm = await this.farms.find(farmId);
     if (!farm) throw new FarmNotFoundError();
-    if (farm.isOwnedBy(userId)) return { farm, member: null };
+    if (farm.isOwnedBy(userId)) { FarmAccess.assertActive(farm); return { farm, member: null }; }
     const member = await this.members.findInFarm(farmId, userId);
     if (!member || !member.snapshot.active) throw new FarmNotFoundError();
+    FarmAccess.assertActive(farm);
     return { farm, member };
   }
 

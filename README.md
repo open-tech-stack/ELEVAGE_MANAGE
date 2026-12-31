@@ -11,7 +11,7 @@ Fait par [Open Numeric](https://opennumeric.com) · Ouagadougou, Burkina Faso
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma%207-336791?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Événements-Redis%20Streams-DC382D?logo=redis&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-330%20passent-2EA44F)
+![Tests](https://img.shields.io/badge/tests-331%20passent-2EA44F)
 
 </div>
 
@@ -132,7 +132,7 @@ flowchart TD
 | 🚪 **gateway** | 3000 | Porte d'entrée unique : jeton, limitation de débit, routage, coupe-circuit, documentation Swagger assemblée |
 | 🔐 **auth** | 3001 | Comptes, connexion par code (5 erreurs = blocage 15 min), sessions, blocage de compte, console Open Numeric |
 | 💳 **billing** | 3002 | Formules, abonnement du propriétaire, paiement Orange Money (déclaration puis vérification), droits d'accès |
-| 🌾 **farms** | 3003 | Fermes (au moins une), équipe et rémunérations, lots, contenu de la ferme, vue d’ensemble pour la console Open Numeric |
+| 🌾 **farms** | 3003 | Fermes (au moins une), équipe et rémunérations, lots, contenu de la ferme, vue d’ensemble pour la console Open Numeric, suspension d’une ferme par Open Numeric (tout est bloqué avec le motif), nouveau code d’un membre |
 | 🤖 **ai-gateway** | 3004 | Assistant IA en **lecture seule** (OpenRouter gratuit), quota mensuel par formule, filtre médicament/dose |
 | ✅ **tasks** | 3005 | Tâches assignées à l'équipe : échéances, répétition, suivi |
 | 🩺 **health** | 3006 | Incidents (prise en charge, liste de contrôle, discussion avec photos), pertes par lot, soins et délais d'attente saisis par l'éleveur |

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Clock, IdGenerator } from '@elevage/common';
 import { Farm } from '../../domain/farm.entity';
-import { FarmHasActiveBatchesError, LastFarmError } from '../../domain/errors';
+import { FarmHasActiveBatchesError, FarmNotFoundError, LastFarmError } from '../../domain/errors';
 import { BatchRepository, FarmRepository, MemberRepository } from '../../domain/ports/repositories';
 import { FarmsMapper } from '../mappers';
 import { FarmAccess } from '../services/farm-access.service';
@@ -83,5 +83,18 @@ export class GetFarmContentProfileUseCase {
       farmId: farm.id, species: [...new Set(active.map((b) => b.snapshot.species))], hasActiveBatches: active.length > 0,
       batches: visible.map((b) => ({ id: b.id, species: b.snapshot.species, status: b.status, ageDays: b.ageDays(now) })),
     };
+  }
+}
+
+/** Open Numeric suspend une ferme (motif obligatoire, montré au propriétaire) ou lève la suspension. */
+@Injectable()
+export class SetFarmSuspensionUseCase {
+  constructor(private readonly farms: FarmRepository, private readonly clock: Clock, private readonly mapper: FarmsMapper) {}
+  async execute(i: { farmId: string; by: string; suspend: boolean; reason?: string }): Promise<FarmView> {
+    const farm = await this.farms.find(i.farmId);
+    if (!farm) throw new FarmNotFoundError();
+    if (i.suspend) farm.suspend(i.reason ?? '', i.by, this.clock.now()); else farm.resume(i.by, this.clock.now());
+    await this.farms.save(farm);
+    return this.mapper.farm(farm, 'OWNER');
   }
 }

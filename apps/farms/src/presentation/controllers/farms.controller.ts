@@ -3,8 +3,8 @@ import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiResp
 import { PlatformRole, Principal } from '@elevage/contracts';
 import { CurrentPrincipal, PlatformRoles } from '@elevage/security';
 import { PlatformFarmView, PlatformFarmsReader } from '../../domain/ports/platform-reader';
-import { CreateFarmUseCase, DeleteFarmUseCase, GetFarmContentProfileUseCase, GetFarmUseCase, ListMyFarmsUseCase, UpdateFarmUseCase } from '../../application/use-cases/farm.use-cases';
-import { CreateFarmDto, FarmContentProfileDto, FarmDetailDto, FarmDto, UpdateFarmDto } from '../dto/farms.dto';
+import { CreateFarmUseCase, DeleteFarmUseCase, GetFarmContentProfileUseCase, GetFarmUseCase, ListMyFarmsUseCase, SetFarmSuspensionUseCase, UpdateFarmUseCase } from '../../application/use-cases/farm.use-cases';
+import { CreateFarmDto, FarmContentProfileDto, FarmDetailDto, FarmDto, SuspendFarmDto, UpdateFarmDto } from '../dto/farms.dto';
 import { ApiErrorDto } from '../dto/error.dto';
 
 @ApiTags('Fermes')
@@ -15,7 +15,7 @@ export class FarmsController {
   constructor(
     private readonly create: CreateFarmUseCase, private readonly update: UpdateFarmUseCase, private readonly remove: DeleteFarmUseCase,
     private readonly list: ListMyFarmsUseCase, private readonly get: GetFarmUseCase, private readonly profile: GetFarmContentProfileUseCase,
-    private readonly platform: PlatformFarmsReader,
+    private readonly platform: PlatformFarmsReader, private readonly suspension: SetFarmSuspensionUseCase,
   ) {}
 
   @Post()
@@ -32,6 +32,16 @@ export class FarmsController {
   @ApiOperation({ summary: 'Toutes les fermes (console Open Numeric)', description: 'Équipe (noms et rôles) et lots, sans téléphone, salaire ni donnée financière.' })
   @ApiOkResponse({ description: 'Liste des fermes avec équipe et lots' })
   allFarms(): Promise<PlatformFarmView[]> { return this.platform.all(); }
+
+  @Post('platform/:farmId/suspend') @HttpCode(200) @PlatformRoles(PlatformRole.Support)
+  @ApiOperation({ summary: 'Suspendre une ferme (console Open Numeric)', description: 'Motif obligatoire, montré au propriétaire. Toute la ferme est bloquée (équipe comprise) tant que la suspension dure ; les données sont gardées.' })
+  @ApiOkResponse({ type: FarmDto })
+  doSuspend(@Param('farmId', ParseUUIDPipe) farmId: string, @Body() dto: SuspendFarmDto, @CurrentPrincipal() p: Principal): Promise<FarmDto> { return this.suspension.execute({ farmId, by: p.userId, suspend: true, reason: dto.reason }); }
+
+  @Post('platform/:farmId/resume') @HttpCode(200) @PlatformRoles(PlatformRole.Support)
+  @ApiOperation({ summary: 'Lever la suspension d\u2019une ferme (console Open Numeric)' })
+  @ApiOkResponse({ type: FarmDto })
+  doResume(@Param('farmId', ParseUUIDPipe) farmId: string, @CurrentPrincipal() p: Principal): Promise<FarmDto> { return this.suspension.execute({ farmId, by: p.userId, suspend: false }); }
 
   @Get(':farmId')
   @ApiOperation({ summary: 'Détail d\u2019une ferme avec ses effectifs' })

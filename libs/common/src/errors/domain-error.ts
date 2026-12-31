@@ -27,6 +27,10 @@ export class ForbiddenError extends DomainError {
 export class ValidationError extends DomainError {
   constructor(message: string, code: ErrorCode | string = ErrorCode.Validation, details?: unknown) { super(code, message, 400, details); }
 }
+/** La ferme a été suspendue par Open Numeric : plus aucune action tant que la suspension dure. Les services le renvoient tel quel à l'utilisateur. */
+export class FarmSuspendedError extends DomainError {
+  constructor(message = 'Cette ferme est suspendue par Open Numeric', details?: unknown) { super('FARM_SUSPENDED', message, 423, details); }
+}
 export class ServiceUnavailableError extends DomainError {
   constructor(message = 'Service momentanément indisponible', details?: unknown) { super(ErrorCode.ServiceUnavailable, message, 503, details); }
 }

@@ -1,5 +1,5 @@
 export interface PlatformFarmView {
-  id: string; ownerId: string; name: string; location: string | null; createdAt: string;
+  id: string; ownerId: string; name: string; location: string | null; suspended: boolean; suspendedReason: string | null; createdAt: string;
   members: Array<{ name: string; role: string; active: boolean }>;
   batches: Array<{ name: string; species: string; status: string }>;
 }

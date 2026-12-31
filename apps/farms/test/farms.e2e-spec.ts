@@ -101,6 +101,27 @@ describe('Service farms (bout en bout, vraie base PostgreSQL)', () => {
     });
   });
 
+  describe('suspension d\u2019une ferme par Open Numeric', () => {
+    it('bloque toute la ferme avec le motif, puis la rend', async () => {
+      const f = (await createFarm().expect(201)).body;
+      const m = (await addMember(f.id).expect(201)).body.member;
+      const support = { Authorization: `Bearer ${tokenFor(randomUUID(), 'SUPPORT')}` };
+      await api().post(`${V}/farms/platform/${f.id}/suspend`).set(as(owner)).send({ reason: 'Paiement contesté' }).expect(403);
+      await api().post(`${V}/farms/platform/${f.id}/suspend`).set(support).send({ reason: 'x' }).expect(400);
+      expect((await api().post(`${V}/farms/platform/${f.id}/suspend`).set(support).send({ reason: 'Paiement contesté' }).expect(200)).body).toMatchObject({ suspended: true, suspendedReason: 'Paiement contesté' });
+      const blocked = await api().get(`${V}/farms/${f.id}`).set(as(owner)).expect(423);
+      expect(blocked.body.code).toBe('FARM_SUSPENDED'); expect(blocked.body.message).toContain('Paiement contesté');
+      await api().get(`${V}/farms/${f.id}/batches`).set(as(m.userId)).expect(423);
+      await api().patch(`${V}/farms/${f.id}`).set(as(owner)).send({ name: 'Autre' }).expect(423);
+      const mine = (await api().get(`${V}/farms`).set(as(owner)).expect(200)).body;
+      expect(mine[0]).toMatchObject({ id: f.id, suspended: true, suspendedReason: 'Paiement contesté' });
+      expect((await api().get(`${V}/farms/platform/all`).set(support).expect(200)).body.find((x: { id: string }) => x.id === f.id).suspended).toBe(true);
+      await api().post(`${V}/farms/platform/${f.id}/resume`).set(support).expect(200);
+      await api().get(`${V}/farms/${f.id}`).set(as(owner)).expect(200);
+      expect((await api().get(`${V}/farms`).set(as(owner)).expect(200)).body[0]).toMatchObject({ suspended: false, suspendedReason: null });
+    });
+  });
+
   describe('équipe et rémunération', () => {
     it('ajoute un agent avec sa rémunération, crée son compte et renvoie le code une fois', async () => {
       const f = await createFarm().expect(201);

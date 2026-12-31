@@ -7,7 +7,7 @@ import { FARMS_CONFIG, FarmsConfig } from './config/farms.config';
 import { FarmsMapper } from './application/mappers';
 import { FarmAccess } from './application/services/farm-access.service';
 import { ListBatchesUseCase, ManageBatchUseCase, StartBatchUseCase } from './application/use-cases/batch.use-cases';
-import { CreateFarmUseCase, DeleteFarmUseCase, GetFarmContentProfileUseCase, GetFarmUseCase, ListMyFarmsUseCase, UpdateFarmUseCase } from './application/use-cases/farm.use-cases';
+import { CreateFarmUseCase, DeleteFarmUseCase, GetFarmContentProfileUseCase, GetFarmUseCase, ListMyFarmsUseCase, UpdateFarmUseCase, SetFarmSuspensionUseCase } from './application/use-cases/farm.use-cases';
 import { AddMemberUseCase, ListMembersUseCase, RemoveMemberUseCase, ResetMemberCodeUseCase, UpdateMemberUseCase } from './application/use-cases/member.use-cases';
 import { AccountsPort, EntitlementsPort } from './domain/ports/peers';
 import { BatchRepository, FarmRepository, MemberRepository } from './domain/ports/repositories';
@@ -28,7 +28,7 @@ import { MembersController } from './presentation/controllers/members.controller
 
 const USE_CASES = [
   CreateFarmUseCase, UpdateFarmUseCase, DeleteFarmUseCase, ListMyFarmsUseCase, GetFarmUseCase, GetFarmContentProfileUseCase,
-  AddMemberUseCase, UpdateMemberUseCase, RemoveMemberUseCase, ListMembersUseCase, ResetMemberCodeUseCase, StartBatchUseCase, ManageBatchUseCase, ListBatchesUseCase,
+  SetFarmSuspensionUseCase, AddMemberUseCase, UpdateMemberUseCase, RemoveMemberUseCase, ListMembersUseCase, ResetMemberCodeUseCase, StartBatchUseCase, ManageBatchUseCase, ListBatchesUseCase,
 ];
 
 @Module({})

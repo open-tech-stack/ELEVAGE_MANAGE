@@ -40,6 +40,9 @@ model Farm {
   name      String
   location  String?
   notes     String?
+  /// Suspension décidée par Open Numeric (null : ferme active).
+  suspendedAt     DateTime?
+  suspendedReason String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   members   Member[]

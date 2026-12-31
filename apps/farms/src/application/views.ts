@@ -2,7 +2,7 @@ import type { BatchStatus, MemberRole, SalaryPeriod, Species } from '@elevage/co
 
 export type FarmRole = 'OWNER' | MemberRole;
 
-export interface FarmView { id: string; ownerId: string; name: string; location: string | null; notes: string | null; myRole: FarmRole; createdAt: string }
+export interface FarmView { id: string; ownerId: string; name: string; location: string | null; notes: string | null; myRole: FarmRole; suspended: boolean; suspendedReason: string | null; createdAt: string }
 export interface FarmDetailView extends FarmView { counts: { members: number; activeBatches: number; closedBatches: number } }
 
 export interface MemberView {

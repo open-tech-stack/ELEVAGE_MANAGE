@@ -10,7 +10,7 @@ export class FarmsMapper {
   constructor(private readonly clock: Clock) {}
   farm(f: Farm, myRole: FarmRole): FarmView {
     const s = f.snapshot;
-    return { id: s.id, ownerId: s.ownerId, name: s.name, location: s.location, notes: s.notes, myRole, createdAt: s.createdAt.toISOString() };
+    return { id: s.id, ownerId: s.ownerId, name: s.name, location: s.location, notes: s.notes, myRole, suspended: f.isSuspended, suspendedReason: s.suspendedReason, createdAt: s.createdAt.toISOString() };
   }
   member(m: Member, withPay: boolean): MemberView {
     const s = m.snapshot;

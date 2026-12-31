@@ -5,7 +5,7 @@ import { Member } from '../../domain/member.entity';
 import type { Batch as BatchRow, Farm as FarmRow, Member as MemberRow } from '../prisma/generated/client';
 
 export const FarmMapper = {
-  toDomain: (r: FarmRow): Farm => Farm.restore({ id: r.id, ownerId: r.ownerId, name: r.name, location: r.location, notes: r.notes, createdAt: r.createdAt, updatedAt: r.updatedAt }),
+  toDomain: (r: FarmRow): Farm => Farm.restore({ id: r.id, ownerId: r.ownerId, name: r.name, location: r.location, notes: r.notes, suspendedAt: r.suspendedAt, suspendedReason: r.suspendedReason, createdAt: r.createdAt, updatedAt: r.updatedAt }),
   toRow: (f: Farm) => ({ ...f.snapshot }),
 };
 

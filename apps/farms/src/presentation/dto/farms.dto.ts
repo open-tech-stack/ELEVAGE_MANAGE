@@ -23,8 +23,12 @@ export class FarmDto {
   @ApiProperty({ nullable: true }) location!: string | null;
   @ApiProperty({ nullable: true }) notes!: string | null;
   @ApiProperty({ enum: ['OWNER', ...Object.values(MemberRole)], description: 'Mon rôle dans cette ferme' }) myRole!: string;
+  @ApiProperty({ description: 'true : suspendue par Open Numeric, plus aucune action possible' }) suspended!: boolean;
+  @ApiProperty({ nullable: true, description: 'Motif de la suspension' }) suspendedReason!: string | null;
   @ApiProperty() createdAt!: string;
 }
+
+export class SuspendFarmDto { @ApiProperty({ example: 'Paiement contesté, vérification en cours' }) @IsString() @MinLength(3) @MaxLength(300) reason!: string }
 export class FarmCountsDto { @ApiProperty() members!: number; @ApiProperty() activeBatches!: number; @ApiProperty() closedBatches!: number }
 export class FarmDetailDto extends FarmDto { @ApiProperty({ type: FarmCountsDto }) counts!: FarmCountsDto }
 
