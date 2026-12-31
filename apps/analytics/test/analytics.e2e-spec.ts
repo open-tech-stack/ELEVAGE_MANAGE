@@ -106,6 +106,19 @@ describe('Service analytics (bout en bout, vraie base PostgreSQL)', () => {
     });
   });
 
+  describe('journal d\u2019audit d\u2019une ferme', () => {
+    it('est lisible par le propriétaire seulement, limité à sa ferme', async () => {
+      await feed();
+      const a = (await api().get(`${V}/analytics/farms/${farm}/audit`).set(as(owner)).expect(200)).body;
+      expect(a.items.length).toBeGreaterThan(0);
+      expect(a.items.every((x: { farmId: string }) => x.farmId === farm)).toBe(true);
+      expect(a.items.some((x: { type: string }) => x.type === 'finance.sale.recorded')).toBe(true);
+      expect((await api().get(`${V}/analytics/farms/${farm}/audit`).set(as(supervisor)).expect(403)).body.code).toBe('ANALYTICS_NOT_ALLOWED');
+      await api().get(`${V}/analytics/farms/${farm}/audit`).set(as(agent)).expect(403);
+      await api().get(`${V}/analytics/farms/${farm}/audit`).set(as(stranger)).expect(404);
+    });
+  });
+
   describe('activité d\u2019une ferme', () => {
     it('donne la progression au propriétaire, finances comprises', async () => {
       await feed();

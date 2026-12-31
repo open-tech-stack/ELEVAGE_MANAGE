@@ -93,3 +93,16 @@ export class FarmActivityUseCase {
     };
   }
 }
+
+/** Journal d'audit d'une ferme, pour son propriétaire : qui a fait quoi et quand. Identifiants seulement, jamais de montant ni de texte saisi. */
+@Injectable()
+export class FarmAuditUseCase {
+  constructor(private readonly repo: ActivityRepository, private readonly farms: FarmPort) {}
+  async execute(c: { farmId: string; bearer: string; type?: string; actorId?: string; from?: string; to?: string; page: PageRequest }): Promise<Page<AuditRow>> {
+    const access = await this.farms.access(c.farmId, c.bearer);
+    if (access.myRole !== 'OWNER') throw new AnalyticsNotAllowedError();
+    const f: AuditFilter = { type: c.type, actorId: c.actorId, farmId: c.farmId, from: c.from ? parseDay(c.from) : undefined, to: c.to ? parseDay(c.to) : undefined, excludePrefixes: [] };
+    if ((f.from && Number.isNaN(f.from.getTime())) || (f.to && Number.isNaN(f.to.getTime()))) throw new InvalidPeriodError('Dates invalides (format AAAA-MM-JJ)');
+    return this.repo.searchAudit(f, c.page);
+  }
+}

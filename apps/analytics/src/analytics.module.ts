@@ -4,7 +4,7 @@ import { DiscoveryModule, PEER_OPTIONS, PeerHttpClient } from '@elevage/discover
 import { MessagingModule } from '@elevage/messaging';
 import { SecurityModule } from '@elevage/security';
 import { ANALYTICS_CONFIG, AnalyticsConfig } from './config/analytics.config';
-import { AuditUseCase, FarmActivityUseCase, PlatformDailyUseCase, PlatformOverviewUseCase } from './application/use-cases/analytics.use-cases';
+import { AuditUseCase, FarmActivityUseCase, FarmAuditUseCase, PlatformDailyUseCase, PlatformOverviewUseCase } from './application/use-cases/analytics.use-cases';
 import { ActivityRepository, FarmPort } from './domain/ports/ports';
 import { HttpFarmClient } from './infrastructure/clients/http-farm.client';
 import { EventsConsumer } from './infrastructure/consumers/events.consumer';
@@ -35,7 +35,7 @@ export class AnalyticsAppModule implements NestModule {
         { provide: PEER_OPTIONS, useValue: { internalKey: config.INTERNAL_API_KEY, timeoutMs: config.PEER_TIMEOUT_MS } },
         PeerHttpClient,
         { provide: FarmPort, useClass: HttpFarmClient },
-        EventsConsumer, PlatformOverviewUseCase, PlatformDailyUseCase, AuditUseCase, FarmActivityUseCase,
+        EventsConsumer, PlatformOverviewUseCase, PlatformDailyUseCase, AuditUseCase, FarmActivityUseCase, FarmAuditUseCase,
       ],
     };
   }

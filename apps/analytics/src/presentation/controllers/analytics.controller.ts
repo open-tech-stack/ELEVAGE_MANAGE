@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from
 import type { Request } from 'express';
 import { PlatformRole } from '@elevage/contracts';
 import { PlatformRoles } from '@elevage/security';
-import { AuditUseCase, FarmActivityUseCase, PlatformDailyUseCase, PlatformOverviewUseCase } from '../../application/use-cases/analytics.use-cases';
+import { AuditUseCase, FarmActivityUseCase, FarmAuditUseCase, PlatformDailyUseCase, PlatformOverviewUseCase } from '../../application/use-cases/analytics.use-cases';
 import { AuditPageDto, AuditQueryDto, DailyDto, DailyQueryDto, FarmActivityDto, OverviewDto, PeriodQueryDto } from '../dto/analytics.dto';
 import { ApiErrorDto } from '../dto/error.dto';
 
@@ -14,7 +14,7 @@ const bearerOf = (req: Request): string => (req.headers.authorization ?? '').rep
 @ApiResponse({ status: '4XX', type: ApiErrorDto })
 @Controller('analytics')
 export class AnalyticsController {
-  constructor(private readonly overview: PlatformOverviewUseCase, private readonly daily: PlatformDailyUseCase, private readonly audit: AuditUseCase, private readonly farm: FarmActivityUseCase) {}
+  constructor(private readonly overview: PlatformOverviewUseCase, private readonly daily: PlatformDailyUseCase, private readonly audit: AuditUseCase, private readonly farm: FarmActivityUseCase, private readonly farmAudit: FarmAuditUseCase) {}
 
   @Get('overview') @PlatformRoles(PlatformRole.Support, PlatformRole.Finance, PlatformRole.Content)
   @ApiOperation({ summary: 'Indicateurs de la plateforme (Open Numeric)', description: 'Inscriptions, fermes, bandes, tâches, incidents, paiements, guides, personnes actives. Les opérations financières des fermes ne sont jamais comptées ici.' })
@@ -37,4 +37,11 @@ export class AnalyticsController {
   @ApiOperation({ summary: 'Activité et progression d\u2019une ferme', description: 'Propriétaire et superviseurs. Les opérations financières ne sont comptées que pour le propriétaire.' })
   @ApiOkResponse({ type: FarmActivityDto })
   doFarm(@Param('farmId', ParseUUIDPipe) farmId: string, @Query() q: PeriodQueryDto, @Req() req: Request): Promise<FarmActivityDto> { return this.farm.execute({ farmId, bearer: bearerOf(req), from: q.from, to: q.to }); }
+
+  @Get('farms/:farmId/audit')
+  @ApiOperation({ summary: 'Journal d\u2019audit de ma ferme', description: 'Propriétaire seulement : qui a fait quoi et quand. Seulement des identifiants : ni montant, ni salaire, ni texte saisi.' })
+  @ApiOkResponse({ type: AuditPageDto })
+  doFarmAudit(@Param('farmId', ParseUUIDPipe) farmId: string, @Query() q: AuditQueryDto, @Req() req: Request): Promise<AuditPageDto> {
+    return this.farmAudit.execute({ farmId, bearer: bearerOf(req), type: q.type, actorId: q.actorId, from: q.from, to: q.to, page: { page: q.page, pageSize: q.pageSize } }) as unknown as Promise<AuditPageDto>;
+  }
 }
