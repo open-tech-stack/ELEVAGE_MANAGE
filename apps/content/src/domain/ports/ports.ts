@@ -28,3 +28,10 @@ export abstract class PartnerRepository {
   abstract save(p: Partner): Promise<void>;
   abstract delete(id: string): Promise<void>;
 }
+
+export interface ProgressRow { guideId: string; score: number | null; readAt: Date }
+export abstract class ProgressRepository {
+  abstract mine(userId: string): Promise<ProgressRow[]>;
+  /** Marque le guide comme lu ; le score gardé est le meilleur obtenu. */
+  abstract record(userId: string, guideId: string, score: number | undefined, now: Date): Promise<ProgressRow>;
+}

@@ -104,3 +104,8 @@ export class UpdatePartnerDto {
   @ApiPropertyOptional() @IsOptional() @IsBoolean() visible?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() paid?: boolean;
 }
+
+export class RecordProgressDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() guideId!: string;
+  @ApiPropertyOptional({ description: 'Score du quiz, 0 à 100' }) @IsOptional() @IsInt() @Min(0) @Max(100) score?: number;
+}

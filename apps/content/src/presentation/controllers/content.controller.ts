@@ -4,8 +4,9 @@ import type { Request } from 'express';
 import { PlatformRole, Principal } from '@elevage/contracts';
 import { CurrentPrincipal, PlatformRoles } from '@elevage/security';
 import { CreateGuideUseCase, DeleteGuideUseCase, GetGuideUseCase, ListGuidesUseCase, RecommendGuidesUseCase, SetPublishedUseCase, UpdateGuideUseCase, VerifyGuideUseCase } from '../../application/use-cases/guide.use-cases';
+import { ListMyProgressUseCase, ProgressView, RecordProgressUseCase } from '../../application/use-cases/progress.use-cases';
 import { ApiErrorDto } from '../dto/error.dto';
-import { CreateGuideDto, GuideDto, GuidePageDto, ListGuidesQueryDto, RecommendationsDto, RecommendedQueryDto, UpdateGuideDto, VerifyGuideDto } from '../dto/content.dto';
+import { CreateGuideDto, RecordProgressDto, GuideDto, GuidePageDto, ListGuidesQueryDto, RecommendationsDto, RecommendedQueryDto, UpdateGuideDto, VerifyGuideDto } from '../dto/content.dto';
 
 const bearerOf = (req: Request): string => (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
 const isStaff = (p: Principal): boolean => p.platformRole === PlatformRole.SuperAdmin || p.platformRole === PlatformRole.Content;
@@ -18,7 +19,18 @@ export class ContentController {
   constructor(
     private readonly create: CreateGuideUseCase, private readonly get: GetGuideUseCase, private readonly list: ListGuidesUseCase, private readonly update: UpdateGuideUseCase,
     private readonly publish: SetPublishedUseCase, private readonly verify: VerifyGuideUseCase, private readonly remove: DeleteGuideUseCase, private readonly recommend: RecommendGuidesUseCase,
+    private readonly myProgress: ListMyProgressUseCase, private readonly recordProgress: RecordProgressUseCase,
   ) {}
+
+  @Get('progress')
+  @ApiOperation({ summary: 'Ma progression dans les guides', description: 'Guides lus et meilleur score de quiz, gardés côté serveur.' })
+  @ApiOkResponse({ description: 'Liste de progressions' })
+  doProgress(@CurrentPrincipal() p: Principal): Promise<ProgressView[]> { return this.myProgress.execute(p.userId); }
+
+  @Post('progress') @HttpCode(200)
+  @ApiOperation({ summary: 'Enregistrer un guide lu ou un score', description: 'Le meilleur score est gardé. Guide publié seulement.' })
+  @ApiOkResponse({ description: 'Progression mise à jour' })
+  doRecord(@Body() dto: RecordProgressDto, @CurrentPrincipal() p: Principal): Promise<ProgressView> { return this.recordProgress.execute({ userId: p.userId, ...dto }); }
 
   @Get('recommended')
   @ApiOperation({ summary: 'Guides adaptés à la ferme', description: 'Selon les espèces élevées et l\u2019âge des lots actifs : un propriétaire de poulets ne voit pas les guides du poisson-chat tant qu\u2019il n\u2019en élève pas. Vérifiés d\u2019abord. Tout membre de la ferme peut les lire.' })

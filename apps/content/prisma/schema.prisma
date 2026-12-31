@@ -66,6 +66,19 @@ model Partner {
   @@schema("content")
 }
 
+/// Progression d'un utilisateur dans un guide : lu, et meilleur score au quiz s'il y en a un.
+model GuideProgress {
+  userId    String   @db.Uuid
+  guideId   String   @db.Uuid
+  score     Int?
+  readAt    DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, guideId])
+  @@map("guide_progress")
+  @@schema("content")
+}
+
 model OutboxEvent {
   id          String    @id @db.Uuid
   type        String

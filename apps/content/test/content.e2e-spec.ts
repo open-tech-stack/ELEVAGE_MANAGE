@@ -20,7 +20,7 @@ describe('Service content (bout en bout, vraie base PostgreSQL)', () => {
 
   beforeAll(async () => { ({ app, prisma, farms, tokenFor } = await createContentApp()); });
   afterAll(async () => { await app.close(); });
-  beforeEach(async () => { await prisma.$executeRawUnsafe('TRUNCATE "content"."guides", "content"."partners", "content"."outbox_events"'); farms.farms.clear(); });
+  beforeEach(async () => { await prisma.$executeRawUnsafe('TRUNCATE "content"."guides", "content"."partners", "content"."guide_progress", "content"."outbox_events"'); farms.farms.clear(); });
 
   describe('rédaction', () => {
     it('crée un brouillon non vérifié, réservé au rôle Contenu', async () => {
@@ -194,6 +194,24 @@ describe('Service content (bout en bout, vraie base PostgreSQL)', () => {
       expect((await api().get(`${V}/content/partners`).query({ species: 'CATFISH' }).set(as(owner)).expect(200)).body.map((x: { name: string }) => x.name)).toEqual(['Alevins du Houet']);
       await api().delete(`${V}/content/partners/${a.id}`).set(as(editor, 'CONTENT')).expect(204);
       await api().delete(`${V}/content/partners/${a.id}`).set(as(editor, 'CONTENT')).expect(404);
+    });
+  });
+
+  describe('progression', () => {
+    it('garde les guides lus et le meilleur score, pour chaque utilisateur', async () => {
+      const g = (await guide().expect(201)).body; await publish(g.id);
+      await api().post(`${V}/content/progress`).set(as(owner)).send({ guideId: g.id }).expect(200);
+      await api().post(`${V}/content/progress`).set(as(owner)).send({ guideId: g.id, score: 60 }).expect(200);
+      const r = (await api().post(`${V}/content/progress`).set(as(owner)).send({ guideId: g.id, score: 40 }).expect(200)).body;
+      expect(r).toMatchObject({ guideId: g.id, read: true, score: 60 });
+      expect((await api().get(`${V}/content/progress`).set(as(owner)).expect(200)).body).toHaveLength(1);
+      expect((await api().get(`${V}/content/progress`).set(as(agent)).expect(200)).body).toEqual([]);
+    });
+    it('refuse un score invalide et un guide non publié', async () => {
+      const g = (await guide().expect(201)).body;
+      await api().post(`${V}/content/progress`).set(as(owner)).send({ guideId: g.id }).expect(404);
+      await publish(g.id);
+      await api().post(`${V}/content/progress`).set(as(owner)).send({ guideId: g.id, score: 150 }).expect(400);
     });
   });
 });

@@ -15,11 +15,13 @@ import { PrismaService } from './infrastructure/prisma/prisma.service';
 import { UuidV7Generator } from './infrastructure/uuid-v7.generator';
 import { PartnersController } from './presentation/controllers/partners.controller';
 import { PrismaPartnerRepository } from './infrastructure/persistence/prisma-partner.repository';
-import { PartnerRepository } from './domain/ports/ports';
+import { PartnerRepository, ProgressRepository } from './domain/ports/ports';
 import { ContactPartnerUseCase, CreatePartnerUseCase, DeletePartnerUseCase, ListPartnersUseCase, UpdatePartnerUseCase } from './application/use-cases/partner.use-cases';
+import { PrismaProgressRepository } from './infrastructure/persistence/prisma-progress.repository';
+import { ListMyProgressUseCase, RecordProgressUseCase } from './application/use-cases/progress.use-cases';
 import { ContentController } from './presentation/controllers/content.controller';
 
-const USE_CASES = [CreateGuideUseCase, GetGuideUseCase, ListGuidesUseCase, UpdateGuideUseCase, SetPublishedUseCase, VerifyGuideUseCase, DeleteGuideUseCase, RecommendGuidesUseCase, GuideLoader, ListPartnersUseCase, CreatePartnerUseCase, UpdatePartnerUseCase, DeletePartnerUseCase, ContactPartnerUseCase];
+const USE_CASES = [CreateGuideUseCase, GetGuideUseCase, ListGuidesUseCase, UpdateGuideUseCase, SetPublishedUseCase, VerifyGuideUseCase, DeleteGuideUseCase, RecommendGuidesUseCase, GuideLoader, ListPartnersUseCase, CreatePartnerUseCase, UpdatePartnerUseCase, DeletePartnerUseCase, ContactPartnerUseCase, ListMyProgressUseCase, RecordProgressUseCase];
 
 @Module({})
 export class ContentAppModule implements NestModule {
@@ -41,6 +43,7 @@ export class ContentAppModule implements NestModule {
         { provide: IdGenerator, useClass: UuidV7Generator },
         { provide: GuideRepository, useClass: PrismaGuideRepository },
         { provide: PartnerRepository, useClass: PrismaPartnerRepository },
+        { provide: ProgressRepository, useClass: PrismaProgressRepository },
         { provide: PEER_OPTIONS, useValue: { internalKey: config.INTERNAL_API_KEY, timeoutMs: config.PEER_TIMEOUT_MS } },
         PeerHttpClient,
         { provide: FarmProfilePort, useClass: HttpFarmProfileClient },
