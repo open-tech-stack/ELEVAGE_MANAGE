@@ -2,16 +2,16 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, P
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Principal } from '@elevage/contracts';
 import { CurrentPrincipal } from '@elevage/security';
-import { AddMemberUseCase, ListMembersUseCase, RemoveMemberUseCase, UpdateMemberUseCase } from '../../application/use-cases/member.use-cases';
+import { AddMemberUseCase, ListMembersUseCase, RemoveMemberUseCase, ResetMemberCodeUseCase, UpdateMemberUseCase } from '../../application/use-cases/member.use-cases';
 import { ApiErrorDto } from '../dto/error.dto';
-import { AddMemberDto, AddedMemberDto, MemberDto, UpdateMemberDto } from '../dto/farms.dto';
+import { AddMemberDto, AddedMemberDto, MemberDto, ResetMemberCodeResultDto, UpdateMemberDto } from '../dto/farms.dto';
 
 @ApiTags('Équipe')
 @ApiBearerAuth()
 @ApiResponse({ status: '4XX', type: ApiErrorDto })
 @Controller('farms/:farmId/members')
 export class MembersController {
-  constructor(private readonly add: AddMemberUseCase, private readonly update: UpdateMemberUseCase, private readonly remove: RemoveMemberUseCase, private readonly list: ListMembersUseCase) {}
+  constructor(private readonly add: AddMemberUseCase, private readonly update: UpdateMemberUseCase, private readonly remove: RemoveMemberUseCase, private readonly list: ListMembersUseCase, private readonly resetCode: ResetMemberCodeUseCase) {}
 
   @Post()
   @ApiOperation({ summary: 'Ajouter un superviseur ou un agent avec sa rémunération (propriétaire)', description: 'Crée le compte si le numéro est nouveau : le code d\u2019accès est renvoyé une seule fois. Limites de la formule comptées sur toutes les fermes du propriétaire.' })
@@ -29,6 +29,11 @@ export class MembersController {
   doUpdate(@Param('farmId', ParseUUIDPipe) farmId: string, @Param('memberId', ParseUUIDPipe) memberId: string, @Body() dto: UpdateMemberDto, @CurrentPrincipal() p: Principal): Promise<MemberDto> {
     return this.update.execute({ ownerId: p.userId, farmId, memberId, ...dto });
   }
+
+  @Post(':memberId/reset-code') @HttpCode(200)
+  @ApiOperation({ summary: 'Donner un nouveau code à un membre (propriétaire)', description: 'Pour un compte que vous avez fait créer. Le code est renvoyé une seule fois ; les anciennes sessions du membre sont coupées et il doit changer son code à la connexion.' })
+  @ApiOkResponse({ type: ResetMemberCodeResultDto })
+  doResetCode(@Param('farmId', ParseUUIDPipe) farmId: string, @Param('memberId', ParseUUIDPipe) memberId: string, @CurrentPrincipal() p: Principal): Promise<ResetMemberCodeResultDto> { return this.resetCode.execute({ ownerId: p.userId, farmId, memberId }); }
 
   @Delete(':memberId') @HttpCode(204)
   @ApiOperation({ summary: 'Retirer un membre de la ferme (propriétaire)' })

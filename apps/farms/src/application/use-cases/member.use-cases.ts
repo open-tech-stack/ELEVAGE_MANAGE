@@ -85,3 +85,16 @@ export class ListMembersUseCase {
     return [this.mapper.member(member, false)];
   }
 }
+
+/** Le propriétaire redonne un code à un membre de sa ferme (code oublié, téléphone perdu). Le code n'est affiché qu'une fois. */
+@Injectable()
+export class ResetMemberCodeUseCase {
+  constructor(private readonly access: FarmAccess, private readonly members: MemberRepository, private readonly accounts: AccountsPort) {}
+  async execute(c: { ownerId: string; farmId: string; memberId: string }): Promise<{ accessCode: string }> {
+    await this.access.ownedFarm(c.farmId, c.ownerId);
+    await this.access.writable(c.ownerId);
+    const m = await this.members.find(c.memberId);
+    if (!m || m.farmId !== c.farmId) throw new MemberNotFoundError();
+    return { accessCode: await this.accounts.resetCode(m.userId, c.ownerId) };
+  }
+}

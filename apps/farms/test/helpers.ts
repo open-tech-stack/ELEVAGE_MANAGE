@@ -28,6 +28,8 @@ export class FakeEntitlements extends EntitlementsPort {
 /** Faux service auth : un numéro = un compte ; le code n'est donné qu'à la création. */
 export class FakeAccounts extends AccountsPort {
   readonly byPhone = new Map<string, string>();
+  resets: Array<{ userId: string; ownerId: string }> = [];
+  async resetCode(userId: string, ownerId: string): Promise<string> { this.resets.push({ userId, ownerId }); return '739104'; }
   async provision(i: { name: string; phone: string; createdBy: string }): Promise<ProvisionedAccount> {
     const phone = `+226${i.phone.replace(/\D/g, '').slice(-8)}`;
     if (!/^\+226\d{8}$/.test(phone) || i.phone.replace(/\D/g, '').length < 8) throw new ValidationError('Numéro invalide', 'INVALID_PHONE');

@@ -21,7 +21,7 @@ describe('Service farms (bout en bout, vraie base PostgreSQL)', () => {
 
   beforeAll(async () => { ({ app, prisma, entitlements: ent, tokenFor, accounts } = await createFarmsApp()); });
   afterAll(async () => { await app.close(); });
-  beforeEach(async () => { await resetDatabase(prisma); accounts.byPhone.clear(); ent.set(owner, {}); ent.set(other, {}); });
+  beforeEach(async () => { await resetDatabase(prisma); accounts.byPhone.clear(); accounts.resets = []; ent.set(owner, {}); ent.set(other, {}); });
 
   describe('fermes', () => {
     it('crée, liste, lit et modifie une ferme', async () => {
@@ -109,6 +109,16 @@ describe('Service farms (bout en bout, vraie base PostgreSQL)', () => {
       const list = await api().get(`${V}/farms/${f.body.id}/members`).set(as(owner)).expect(200);
       expect(list.body[0].remuneration).toEqual({ amount: 30000, period: 'MONTHLY' });
       expect(list.body[0].accessCode).toBeUndefined();
+    });
+
+    it('redonne un code à un membre, pour le propriétaire seulement', async () => {
+      const f = await createFarm().expect(201);
+      const m = (await addMember(f.body.id).expect(201)).body.member;
+      const r = await api().post(`${V}/farms/${f.body.id}/members/${m.id}/reset-code`).set(as(owner)).expect(200);
+      expect(r.body).toEqual({ accessCode: '739104' });
+      expect(accounts.resets).toEqual([{ userId: m.userId, ownerId: owner }]);
+      await api().post(`${V}/farms/${f.body.id}/members/${m.id}/reset-code`).set(as(other)).expect(404);
+      await api().post(`${V}/farms/${f.body.id}/members/${m.id}/reset-code`).set(as(m.userId)).expect(404);
     });
 
     it('donne aux autres services les responsables de la ferme : propriétaire et superviseurs actifs, pas les agents', async () => {

@@ -68,6 +68,8 @@ export class AddedMemberDto {
   @ApiProperty({ nullable: true, description: 'Code d\u2019accès du nouveau compte : affiché une seule fois' }) accessCode!: string | null;
 }
 
+export class ResetMemberCodeResultDto { @ApiProperty({ description: 'Nouveau code d\u2019accès : affiché une seule fois' }) accessCode!: string }
+
 export class StartBatchDto {
   @ApiProperty({ enum: speciesValues }) @IsEnum(Species) species!: Species;
   @ApiProperty({ example: 'Bande de mars' }) @IsString() @MinLength(2) @MaxLength(80) name!: string;

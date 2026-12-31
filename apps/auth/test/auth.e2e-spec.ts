@@ -217,6 +217,17 @@ describe('Service auth (bout en bout, vraie base PostgreSQL)', () => {
       expect(again.body).toMatchObject({ created: false, userId: created.body.userId, code: null });
     });
 
+    it('réinitialise le code d\u2019un membre créé par ce propriétaire, et personne d\u2019autre', async () => {
+      const created = await provision({ name: 'Issa Ouedraogo', phone: '70123499', createdBy: owner }).expect(200);
+      const url = `${V}/internal/accounts/${created.body.userId}/reset-code`;
+      await api(app).post(url).send({ ownerId: owner }).expect(403);
+      await api(app).post(url).set('x-internal-key', KEY).send({ ownerId: '0192f3a0-0000-7000-8000-000000000002' }).expect(403);
+      const r = await api(app).post(url).set('x-internal-key', KEY).send({ ownerId: owner }).expect(200);
+      expect(r.body.code).toMatch(/^\d{6}$/); expect(r.body.code).not.toBe(created.body.code);
+      await login('70123499', created.body.code).expect(401);
+      await login('70123499', r.body.code).expect(200);
+    });
+
     it('refuse un numéro invalide', async () => {
       expect((await provision({ name: 'Issa', phone: '12', createdBy: owner }).expect(400)).body.code).toBe('INVALID_PHONE');
     });
