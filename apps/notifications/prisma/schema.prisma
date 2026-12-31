@@ -32,6 +32,8 @@ model Announcement {
   title     String
   body      String
   level     String
+  kind      String    @default("INFO")
+  audience  String    @default("ALL")
   startsAt  DateTime
   endsAt    DateTime?
   createdBy String    @db.Uuid

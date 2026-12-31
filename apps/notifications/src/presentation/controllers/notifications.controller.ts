@@ -70,14 +70,14 @@ export class NotificationsController {
   @ApiOperation({ summary: 'Publier une annonce à tous les utilisateurs (Open Numeric)', description: 'Visible entre `startsAt` (maintenant par défaut) et `endsAt` (sans fin par défaut).' })
   @ApiCreatedResponse({ type: AnnouncementDto })
   doCreate(@Body() dto: CreateAnnouncementDto, @CurrentPrincipal() p: Principal): Promise<AnnouncementDto> {
-    return this.admin.create({ userId: p.userId, title: dto.title, body: dto.body, level: dto.level, startsAt: date(dto.startsAt) as Date | undefined, endsAt: date(dto.endsAt) });
+    return this.admin.create({ userId: p.userId, title: dto.title, body: dto.body, level: dto.level, kind: dto.kind, audience: dto.audience, startsAt: date(dto.startsAt) as Date | undefined, endsAt: date(dto.endsAt) });
   }
 
   @Patch('admin/announcements/:announcementId') @PlatformRoles(PlatformRole.Support, PlatformRole.Content)
   @ApiOperation({ summary: 'Modifier une annonce (Open Numeric)' })
   @ApiOkResponse({ type: AnnouncementDto })
   doUpdate(@Param('announcementId', ParseUUIDPipe) announcementId: string, @Body() dto: UpdateAnnouncementDto): Promise<AnnouncementDto> {
-    return this.admin.update({ announcementId, title: dto.title, body: dto.body, level: dto.level, startsAt: date(dto.startsAt) as Date | undefined, endsAt: date(dto.endsAt) });
+    return this.admin.update({ announcementId, title: dto.title, body: dto.body, level: dto.level, kind: dto.kind, audience: dto.audience, startsAt: date(dto.startsAt) as Date | undefined, endsAt: date(dto.endsAt) });
   }
 
   @Delete('admin/announcements/:announcementId') @HttpCode(204) @PlatformRoles(PlatformRole.Support, PlatformRole.Content)

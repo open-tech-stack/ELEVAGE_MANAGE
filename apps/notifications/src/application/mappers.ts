@@ -14,7 +14,7 @@ export class NotificationMapper {
   }
   announcement(a: Announcement): AnnouncementView {
     const s = a.snapshot;
-    return { id: s.id, title: s.title, body: s.body, level: s.level, startsAt: s.startsAt.toISOString(), endsAt: s.endsAt?.toISOString() ?? null, active: a.isActive(this.clock.now()), createdAt: s.createdAt.toISOString() };
+    return { id: s.id, title: s.title, body: s.body, level: s.level, kind: s.kind, audience: s.audience, startsAt: s.startsAt.toISOString(), endsAt: s.endsAt?.toISOString() ?? null, active: a.isActive(this.clock.now()), createdAt: s.createdAt.toISOString() };
   }
   sms(m: SmsMessage): SmsView {
     const s = m.snapshot;

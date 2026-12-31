@@ -160,6 +160,16 @@ describe('Service notifications (bout en bout, vraie base PostgreSQL)', () => {
       await create({}, as(support, 'SUPPORT')).expect(201);
       await create({}, as(editor, 'CONTENT')).expect(201);
     });
+    it('garde le type et le public visé, avec des valeurs par défaut', async () => {
+      const d = (await create().expect(201)).body;
+      expect(d).toMatchObject({ kind: 'INFO', audience: 'ALL' });
+      const m = (await create({ kind: 'MAINTENANCE', audience: 'AGENT' }).expect(201)).body;
+      expect(m).toMatchObject({ kind: 'MAINTENANCE', audience: 'AGENT' });
+      const u = (await api().patch(`${V}/notifications/admin/announcements/${m.id}`).set(as(editor, 'CONTENT')).send({ kind: 'FIRE', audience: 'ADMIN' }).expect(200)).body;
+      expect(u).toMatchObject({ kind: 'FIRE', audience: 'ADMIN' });
+      await create({ kind: 'AUTRE' }).expect(400); await create({ audience: 'TOUS' }).expect(400);
+      expect((await api().get(`${V}/notifications/announcements`).set(as(owner)).expect(200)).body.every((a: { kind: string; audience: string }) => a.kind && a.audience)).toBe(true);
+    });
     it('valide', async () => {
       await create({ title: 'ab' }).expect(400);
       await create({ level: 'ROUGE' }).expect(400);

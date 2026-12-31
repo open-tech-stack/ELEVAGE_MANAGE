@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { toPage } from '@elevage/common';
-import type { AnnouncementLevel, Page } from '@elevage/contracts';
+import type { AnnouncementAudience, AnnouncementKind, AnnouncementLevel, Page } from '@elevage/contracts';
 import { Announcement } from '../../domain/announcement.entity';
 import { AnnouncementRepository, PageRequest } from '../../domain/ports/ports';
 import type { Announcement as Row } from '../prisma/generated/client';
 import { PrismaService } from '../prisma/prisma.service';
 
-const toDomain = (r: Row): Announcement => Announcement.restore({ id: r.id, title: r.title, body: r.body, level: r.level as AnnouncementLevel, startsAt: r.startsAt, endsAt: r.endsAt, createdBy: r.createdBy, createdAt: r.createdAt, updatedAt: r.updatedAt });
+const toDomain = (r: Row): Announcement => Announcement.restore({ id: r.id, title: r.title, body: r.body, level: r.level as AnnouncementLevel, kind: r.kind as AnnouncementKind, audience: r.audience as AnnouncementAudience, startsAt: r.startsAt, endsAt: r.endsAt, createdBy: r.createdBy, createdAt: r.createdAt, updatedAt: r.updatedAt });
 
 @Injectable()
 export class PrismaAnnouncementRepository extends AnnouncementRepository {

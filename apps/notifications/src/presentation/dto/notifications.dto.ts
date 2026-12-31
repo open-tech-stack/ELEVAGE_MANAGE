@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsEnum, IsISO8601, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { PageQueryDto } from '@elevage/common';
-import { AnnouncementLevel, NotificationKind, SmsStatus } from '@elevage/contracts';
+import { AnnouncementAudience, AnnouncementKind, AnnouncementLevel, NotificationKind, SmsStatus } from '@elevage/contracts';
 
 const bool = ({ value }: { value: unknown }) => (value === 'true' || value === true ? true : value === 'false' || value === false ? false : value);
 const meta = { type: 'object', properties: { page: { type: 'number' }, pageSize: { type: 'number' }, total: { type: 'number' }, totalPages: { type: 'number' } } } as const;
@@ -15,6 +15,8 @@ export class CreateAnnouncementDto {
   @ApiProperty({ example: 'Maintenance dimanche' }) @IsString() @MinLength(3) @MaxLength(120) title!: string;
   @ApiProperty() @IsString() @MinLength(3) @MaxLength(2000) body!: string;
   @ApiProperty({ enum: Object.values(AnnouncementLevel) }) @IsEnum(AnnouncementLevel) level!: AnnouncementLevel;
+  @ApiPropertyOptional({ enum: Object.values(AnnouncementKind), description: 'Information par défaut' }) @IsOptional() @IsEnum(AnnouncementKind) kind?: AnnouncementKind;
+  @ApiPropertyOptional({ enum: Object.values(AnnouncementAudience), description: 'Tout le monde par défaut' }) @IsOptional() @IsEnum(AnnouncementAudience) audience?: AnnouncementAudience;
   @ApiPropertyOptional({ format: 'date-time', description: 'Maintenant par défaut' }) @IsOptional() @IsISO8601() startsAt?: string;
   @ApiPropertyOptional({ format: 'date-time', nullable: true, description: 'Sans fin par défaut' }) @IsOptional() @IsISO8601() endsAt?: string;
 }
@@ -22,6 +24,8 @@ export class UpdateAnnouncementDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MinLength(3) @MaxLength(120) title?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MinLength(3) @MaxLength(2000) body?: string;
   @ApiPropertyOptional({ enum: Object.values(AnnouncementLevel) }) @IsOptional() @IsEnum(AnnouncementLevel) level?: AnnouncementLevel;
+  @ApiPropertyOptional({ enum: Object.values(AnnouncementKind) }) @IsOptional() @IsEnum(AnnouncementKind) kind?: AnnouncementKind;
+  @ApiPropertyOptional({ enum: Object.values(AnnouncementAudience) }) @IsOptional() @IsEnum(AnnouncementAudience) audience?: AnnouncementAudience;
   @ApiPropertyOptional({ format: 'date-time' }) @IsOptional() @IsISO8601() startsAt?: string;
   @ApiPropertyOptional({ format: 'date-time', nullable: true, description: 'null : sans fin' }) @IsOptional() @IsISO8601() endsAt?: string | null;
 }
@@ -41,6 +45,7 @@ export class UpdatedDto { @ApiProperty() updated!: number }
 export class PreferencesDto { @ApiProperty() sms!: boolean }
 export class AnnouncementDto {
   @ApiProperty({ format: 'uuid' }) id!: string; @ApiProperty() title!: string; @ApiProperty() body!: string; @ApiProperty({ enum: Object.values(AnnouncementLevel) }) level!: string;
+  @ApiProperty({ enum: Object.values(AnnouncementKind) }) kind!: string; @ApiProperty({ enum: Object.values(AnnouncementAudience) }) audience!: string;
   @ApiProperty() startsAt!: string; @ApiProperty({ nullable: true }) endsAt!: string | null; @ApiProperty({ description: 'Visible en ce moment' }) active!: boolean; @ApiProperty() createdAt!: string;
 }
 export class UserAnnouncementDto extends AnnouncementDto { @ApiProperty() read!: boolean }

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Clock, IdGenerator } from '@elevage/common';
-import type { AnnouncementLevel, Page } from '@elevage/contracts';
+import type { AnnouncementAudience, AnnouncementKind, AnnouncementLevel, Page } from '@elevage/contracts';
 import { Announcement } from '../../domain/announcement.entity';
 import { AnnouncementNotFoundError, NotificationNotFoundError } from '../../domain/errors';
 import { AnnouncementRepository, NotificationRepository, PageRequest, PreferenceRepository, SmsFilter, SmsRepository } from '../../domain/ports/ports';
@@ -88,15 +88,15 @@ export class MarkAnnouncementReadUseCase {
 export class AnnouncementAdminUseCases {
   constructor(private readonly repo: AnnouncementRepository, private readonly ids: IdGenerator, private readonly clock: Clock, private readonly mapper: NotificationMapper) {}
 
-  async create(c: { userId: string; title: string; body: string; level: AnnouncementLevel; startsAt?: Date; endsAt?: Date | null }): Promise<AnnouncementView> {
-    const a = Announcement.create({ id: this.ids.next(), title: c.title, body: c.body, level: c.level, startsAt: c.startsAt, endsAt: c.endsAt, by: c.userId, now: this.clock.now() });
+  async create(c: { userId: string; title: string; body: string; level: AnnouncementLevel; kind?: AnnouncementKind; audience?: AnnouncementAudience; startsAt?: Date; endsAt?: Date | null }): Promise<AnnouncementView> {
+    const a = Announcement.create({ id: this.ids.next(), title: c.title, body: c.body, level: c.level, kind: c.kind, audience: c.audience, startsAt: c.startsAt, endsAt: c.endsAt, by: c.userId, now: this.clock.now() });
     await this.repo.save(a);
     return this.mapper.announcement(a);
   }
-  async update(c: { announcementId: string; title?: string; body?: string; level?: AnnouncementLevel; startsAt?: Date; endsAt?: Date | null }): Promise<AnnouncementView> {
+  async update(c: { announcementId: string; title?: string; body?: string; level?: AnnouncementLevel; kind?: AnnouncementKind; audience?: AnnouncementAudience; startsAt?: Date; endsAt?: Date | null }): Promise<AnnouncementView> {
     const a = await this.repo.find(c.announcementId);
     if (!a) throw new AnnouncementNotFoundError();
-    a.update({ title: c.title, body: c.body, level: c.level, startsAt: c.startsAt, endsAt: c.endsAt }, this.clock.now());
+    a.update({ title: c.title, body: c.body, level: c.level, kind: c.kind, audience: c.audience, startsAt: c.startsAt, endsAt: c.endsAt }, this.clock.now());
     await this.repo.save(a);
     return this.mapper.announcement(a);
   }

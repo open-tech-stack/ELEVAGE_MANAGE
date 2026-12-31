@@ -11,7 +11,7 @@ Fait par [Open Numeric](https://opennumeric.com) · Ouagadougou, Burkina Faso
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma%207-336791?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Événements-Redis%20Streams-DC382D?logo=redis&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-329%20passent-2EA44F)
+![Tests](https://img.shields.io/badge/tests-330%20passent-2EA44F)
 
 </div>
 

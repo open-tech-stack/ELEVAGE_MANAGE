@@ -8,5 +8,12 @@ export type NotificationKind = (typeof NotificationKind)[keyof typeof Notificati
 export const AnnouncementLevel = { Info: 'INFO', Warning: 'WARNING', Critical: 'CRITICAL' } as const;
 export type AnnouncementLevel = (typeof AnnouncementLevel)[keyof typeof AnnouncementLevel];
 
+/** Nature du message : sert à l'icône et au tri dans l'application. */
+export const AnnouncementKind = { Info: 'INFO', Maintenance: 'MAINTENANCE', Incident: 'INCIDENT', Server: 'SERVER', Fire: 'FIRE' } as const;
+export type AnnouncementKind = (typeof AnnouncementKind)[keyof typeof AnnouncementKind];
+/** À qui s'adresse le message : tous, ou seulement les propriétaires, superviseurs ou agents. */
+export const AnnouncementAudience = { All: 'ALL', Admin: 'ADMIN', Supervisor: 'SUPERVISOR', Agent: 'AGENT' } as const;
+export type AnnouncementAudience = (typeof AnnouncementAudience)[keyof typeof AnnouncementAudience];
+
 export const SmsStatus = { Sent: 'SENT', Failed: 'FAILED', Skipped: 'SKIPPED' } as const;
 export type SmsStatus = (typeof SmsStatus)[keyof typeof SmsStatus];
