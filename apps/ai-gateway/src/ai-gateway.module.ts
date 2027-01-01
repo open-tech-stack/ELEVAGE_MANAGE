@@ -4,10 +4,11 @@ import { DiscoveryModule, PEER_OPTIONS, PeerHttpClient } from '@elevage/discover
 import { SecurityModule } from '@elevage/security';
 import { AI_CONFIG, AiConfig } from './config/ai.config';
 import { PromptBuilder } from './application/services/prompt-builder';
-import { AskAssistantUseCase, AssistantAccess, GetUsageUseCase } from './application/use-cases/assistant.use-cases';
-import { EntitlementsPort, FarmContextPort, LlmProvider, UsageRepository } from './domain/ports/ports';
+import { AskAssistantUseCase, AssistantAccess, ClearHistoryUseCase, GetUsageUseCase, ListHistoryUseCase, RateExchangeUseCase } from './application/use-cases/assistant.use-cases';
+import { EntitlementsPort, ExchangeRepository, FarmContextPort, LlmProvider, UsageRepository } from './domain/ports/ports';
 import { HttpEntitlementsClient, HttpFarmContextClient } from './infrastructure/clients/http-peers';
 import { OpenRouterProvider } from './infrastructure/llm/openrouter.provider';
+import { PrismaExchangeRepository } from './infrastructure/persistence/prisma-exchange.repository';
 import { PrismaUsageRepository } from './infrastructure/persistence/prisma-usage.repository';
 import { PrismaService } from './infrastructure/prisma/prisma.service';
 import { AssistantController } from './presentation/controllers/assistant.controller';
@@ -29,13 +30,14 @@ export class AiGatewayModule implements NestModule {
         PrismaService,
         { provide: Clock, useClass: SystemClock },
         { provide: UsageRepository, useClass: PrismaUsageRepository },
+        { provide: ExchangeRepository, useClass: PrismaExchangeRepository },
         { provide: PEER_OPTIONS, useValue: { internalKey: config.INTERNAL_API_KEY, timeoutMs: config.PEER_TIMEOUT_MS } },
         PeerHttpClient,
         { provide: EntitlementsPort, useClass: HttpEntitlementsClient },
         { provide: FarmContextPort, useClass: HttpFarmContextClient },
         // Changer de fournisseur = ajouter une classe qui étend LlmProvider et la brancher ici.
         { provide: LlmProvider, useClass: OpenRouterProvider },
-        PromptBuilder, AssistantAccess, AskAssistantUseCase, GetUsageUseCase,
+        PromptBuilder, AssistantAccess, AskAssistantUseCase, GetUsageUseCase, ListHistoryUseCase, RateExchangeUseCase, ClearHistoryUseCase,
       ],
     };
   }

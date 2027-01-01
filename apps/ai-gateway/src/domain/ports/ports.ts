@@ -19,3 +19,12 @@ export abstract class UsageRepository {
   abstract release(ownerId: string, period: string): Promise<void>;
   abstract used(ownerId: string, period: string): Promise<number>;
 }
+
+export interface Exchange { id: string; farmId: string | null; question: string; answer: string; filtered: boolean; model: string; rating: number | null; createdAt: Date }
+/** Historique personnel : toutes les lectures et écritures sont limitées à l'auteur (userId). */
+export abstract class ExchangeRepository {
+  abstract add(e: Omit<Exchange, 'id' | 'createdAt' | 'rating'> & { userId: string }, keep: { max: number; since: Date }): Promise<Exchange>;
+  abstract list(userId: string, farmId: string | null, limit: number): Promise<Exchange[]>;
+  abstract rate(userId: string, id: string, rating: number | null): Promise<boolean>;
+  abstract clear(userId: string, farmId: string | null): Promise<number>;
+}

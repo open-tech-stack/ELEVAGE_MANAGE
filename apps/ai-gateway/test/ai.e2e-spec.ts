@@ -19,7 +19,7 @@ describe('Service ai-gateway (bout en bout, vraie base PostgreSQL)', () => {
   beforeAll(async () => { ({ app, prisma, entitlements: ent, farms, llm, tokenFor } = await createAiApp()); });
   afterAll(async () => { await app.close(); });
   beforeEach(async () => {
-    await prisma.$executeRawUnsafe('TRUNCATE "ai"."ai_usage"');
+    await prisma.$executeRawUnsafe('TRUNCATE "ai"."ai_usage", "ai"."ai_exchanges"');
     ent.set(owner, { aiQuota: 3 }); llm.calls.length = 0; llm.reply = 'Surveillez la température et la ventilation.'; llm.delayMs = 0;
   });
 
@@ -97,5 +97,46 @@ describe('Service ai-gateway (bout en bout, vraie base PostgreSQL)', () => {
     await chat({ message: 'x'.repeat(1001) }).expect(400);
     await api().post(`${V}/ai/chat`).send({ message: 'Bonjour' }).expect(401);
     await api().get(`${V}/ai/usage`).expect(401);
+  });
+
+  describe('historique personnel', () => {
+    const history = (id: string, farmId?: string) => api().get(`${V}/ai/history`).query(farmId ? { farmId } : {}).set(as(id));
+
+    it('garde chaque échange pour son auteur seulement', async () => {
+      const farm = farms.add(owner, ['BROILER'], [stranger]); ent.set(owner, { aiQuota: 5 });
+      await chat({ farmId: farm.farmId, message: 'Question du propriétaire' }).expect(200);
+      await chat({ farmId: farm.farmId, message: 'Question du membre' }, stranger).expect(200);
+      const mine = (await history(owner, farm.farmId).expect(200)).body;
+      expect(mine).toHaveLength(1);
+      expect(mine[0]).toMatchObject({ question: 'Question du propriétaire', rating: null });
+      expect((await history(stranger, farm.farmId).expect(200)).body.map((e: { question: string }) => e.question)).toEqual(['Question du membre']);
+      expect((await history(owner).expect(200)).body).toHaveLength(0);
+    });
+
+    it('note une réponse, retire la note, et refuse celle d\u2019un autre', async () => {
+      const { body } = await chat().expect(200);
+      await api().put(`${V}/ai/history/${body.id}/rating`).set(as(owner)).send({ rating: 1 }).expect(204);
+      expect((await history(owner).expect(200)).body[0].rating).toBe(1);
+      await api().put(`${V}/ai/history/${body.id}/rating`).set(as(stranger)).send({ rating: -1 }).expect(404);
+      await api().put(`${V}/ai/history/${body.id}/rating`).set(as(owner)).send({ rating: 7 }).expect(400);
+      await api().put(`${V}/ai/history/${body.id}/rating`).set(as(owner)).send({ rating: 0 }).expect(204);
+      expect((await history(owner).expect(200)).body[0].rating).toBeNull();
+    });
+
+    it('n\u2019enregistre pas une question en échec, et efface sans toucher aux autres', async () => {
+      llm.reply = new AiUnavailableError('x'); await chat().expect(424);
+      expect((await history(owner).expect(200)).body).toHaveLength(0);
+      llm.reply = 'ok'; await chat().expect(200); await chat({}, owner).expect(200);
+      ent.set(stranger, { aiQuota: 3 }); await chat({}, stranger).expect(200);
+      expect((await api().delete(`${V}/ai/history`).set(as(owner)).expect(200)).body).toEqual({ deleted: 2 });
+      expect((await history(stranger).expect(200)).body).toHaveLength(1);
+    });
+
+    it('borne la conservation : les plus anciens et au-delà de 200 sont oubliés', async () => {
+      ent.set(owner, { aiQuota: 1000 });
+      await prisma.$executeRawUnsafe(`INSERT INTO "ai"."ai_exchanges" ("id","userId","question","answer","model","createdAt") VALUES (gen_random_uuid(), '${owner}', 'vieux', 'r', 'm', now() - interval '100 days')`);
+      await chat().expect(200);
+      expect((await history(owner).expect(200)).body.map((e: { question: string }) => e.question)).not.toContain('vieux');
+    });
   });
 });

@@ -1,5 +1,5 @@
 // Service ai-gateway : compteur mensuel de questions par propriétaire (schéma PostgreSQL « ai »).
-// Les questions et réponses ne sont pas conservées.
+// Historique : chaque échange n'est lisible que par son auteur (jamais par le propriétaire, ni Open Numeric) ; 200 échanges et 90 jours au plus.
 generator client {
   provider     = "prisma-client"
   output       = "../src/infrastructure/prisma/generated"
@@ -20,5 +20,23 @@ model AiUsage {
 
   @@id([ownerId, period])
   @@map("ai_usage")
+  @@schema("ai")
+}
+
+model AiExchange {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// Auteur de la question : seul lui peut lire, noter ou effacer l'échange.
+  userId    String   @db.Uuid
+  farmId    String?  @db.Uuid
+  question  String
+  answer    String
+  filtered  Boolean  @default(false)
+  model     String
+  /// 1 = utile, -1 = pas utile, null = pas noté.
+  rating    Int?
+  createdAt DateTime @default(now())
+
+  @@index([userId, farmId, createdAt])
+  @@map("ai_exchanges")
   @@schema("ai")
 }
