@@ -10,7 +10,7 @@ import { FakeEntitlements, FakeFarms, FakeLlm, createAiApp } from './helpers';
 const V = '/api/v1';
 
 describe('Service ai-gateway (bout en bout, vraie base PostgreSQL)', () => {
-  let app: INestApplication; let prisma: PrismaService; let ent: FakeEntitlements; let farms: FakeFarms; let llm: FakeLlm; let tokenFor: (id: string) => string;
+  let app: INestApplication; let prisma: PrismaService; let ent: FakeEntitlements; let farms: FakeFarms; let llm: FakeLlm; let tokenFor: (id: string, plat?: string) => string;
   const owner = randomUUID(); const stranger = randomUUID();
   const api = () => request(app.getHttpServer());
   const as = (id: string) => ({ Authorization: `Bearer ${tokenFor(id)}` });
@@ -130,6 +130,14 @@ describe('Service ai-gateway (bout en bout, vraie base PostgreSQL)', () => {
       ent.set(stranger, { aiQuota: 3 }); await chat({}, stranger).expect(200);
       expect((await api().delete(`${V}/ai/history`).set(as(owner)).expect(200)).body).toEqual({ deleted: 2 });
       expect((await history(stranger).expect(200)).body).toHaveLength(1);
+    });
+
+    it('donne à la console des compteurs d\u2019avis, sans aucun texte', async () => {
+      const { body } = await chat().expect(200);
+      await api().put(`${V}/ai/history/${body.id}/rating`).set(as(owner)).send({ rating: -1 }).expect(204);
+      await api().get(`${V}/ai/platform/ratings`).set(as(owner)).expect(403);
+      const r = await api().get(`${V}/ai/platform/ratings`).set({ Authorization: `Bearer ${tokenFor(randomUUID(), 'SUPPORT')}` }).expect(200);
+      expect(r.body).toEqual({ up: 0, down: 1, total: 1 });
     });
 
     it('borne la conservation : les plus anciens et au-delà de 200 sont oubliés', async () => {

@@ -25,6 +25,10 @@ export class PrismaExchangeRepository extends ExchangeRepository {
     const r = await this.prisma.aiExchange.updateMany({ where: { id, userId }, data: { rating } });
     return r.count > 0;
   }
+  async ratingCounts(): Promise<{ up: number; down: number; total: number }> {
+    const [up, down, total] = await Promise.all([this.prisma.aiExchange.count({ where: { rating: 1 } }), this.prisma.aiExchange.count({ where: { rating: -1 } }), this.prisma.aiExchange.count()]);
+    return { up, down, total };
+  }
   async clear(userId: string, farmId: string | null): Promise<number> {
     return (await this.prisma.aiExchange.deleteMany({ where: { userId, farmId } })).count;
   }

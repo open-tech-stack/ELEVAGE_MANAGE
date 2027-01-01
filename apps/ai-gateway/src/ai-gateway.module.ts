@@ -4,7 +4,7 @@ import { DiscoveryModule, PEER_OPTIONS, PeerHttpClient } from '@elevage/discover
 import { SecurityModule } from '@elevage/security';
 import { AI_CONFIG, AiConfig } from './config/ai.config';
 import { PromptBuilder } from './application/services/prompt-builder';
-import { AskAssistantUseCase, AssistantAccess, ClearHistoryUseCase, GetUsageUseCase, ListHistoryUseCase, RateExchangeUseCase } from './application/use-cases/assistant.use-cases';
+import { AskAssistantUseCase, AssistantAccess, ClearHistoryUseCase, GetUsageUseCase, ListHistoryUseCase, RateExchangeUseCase, RatingStatsUseCase } from './application/use-cases/assistant.use-cases';
 import { EntitlementsPort, ExchangeRepository, FarmContextPort, LlmProvider, UsageRepository } from './domain/ports/ports';
 import { HttpEntitlementsClient, HttpFarmContextClient } from './infrastructure/clients/http-peers';
 import { OpenRouterProvider } from './infrastructure/llm/openrouter.provider';
@@ -37,7 +37,7 @@ export class AiGatewayModule implements NestModule {
         { provide: FarmContextPort, useClass: HttpFarmContextClient },
         // Changer de fournisseur = ajouter une classe qui étend LlmProvider et la brancher ici.
         { provide: LlmProvider, useClass: OpenRouterProvider },
-        PromptBuilder, AssistantAccess, AskAssistantUseCase, GetUsageUseCase, ListHistoryUseCase, RateExchangeUseCase, ClearHistoryUseCase,
+        PromptBuilder, AssistantAccess, AskAssistantUseCase, GetUsageUseCase, ListHistoryUseCase, RateExchangeUseCase, ClearHistoryUseCase, RatingStatsUseCase,
       ],
     };
   }

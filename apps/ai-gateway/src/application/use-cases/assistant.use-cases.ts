@@ -90,3 +90,9 @@ export class ClearHistoryUseCase {
   constructor(private readonly exchanges: ExchangeRepository) {}
   execute(i: { userId: string; farmId?: string }): Promise<number> { return this.exchanges.clear(i.userId, i.farmId ?? null); }
 }
+
+@Injectable()
+export class RatingStatsUseCase {
+  constructor(private readonly exchanges: ExchangeRepository) {}
+  execute(): Promise<{ up: number; down: number; total: number }> { return this.exchanges.ratingCounts(); }
+}

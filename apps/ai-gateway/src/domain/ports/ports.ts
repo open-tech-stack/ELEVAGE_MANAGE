@@ -26,5 +26,7 @@ export abstract class ExchangeRepository {
   abstract add(e: Omit<Exchange, 'id' | 'createdAt' | 'rating'> & { userId: string }, keep: { max: number; since: Date }): Promise<Exchange>;
   abstract list(userId: string, farmId: string | null, limit: number): Promise<Exchange[]>;
   abstract rate(userId: string, id: string, rating: number | null): Promise<boolean>;
+  /** Nombres seulement, pour la console : jamais le texte des échanges. */
+  abstract ratingCounts(): Promise<{ up: number; down: number; total: number }>;
   abstract clear(userId: string, farmId: string | null): Promise<number>;
 }

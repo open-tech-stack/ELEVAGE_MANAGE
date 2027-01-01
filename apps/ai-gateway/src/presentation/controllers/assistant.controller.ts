@@ -2,8 +2,9 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Pu
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { Principal } from '@elevage/contracts';
-import { CurrentPrincipal } from '@elevage/security';
-import { AskAssistantUseCase, ClearHistoryUseCase, GetUsageUseCase, ListHistoryUseCase, RateExchangeUseCase } from '../../application/use-cases/assistant.use-cases';
+import { CurrentPrincipal, PlatformRoles } from '@elevage/security';
+import { PlatformRole } from '@elevage/contracts';
+import { AskAssistantUseCase, ClearHistoryUseCase, GetUsageUseCase, RatingStatsUseCase, ListHistoryUseCase, RateExchangeUseCase } from '../../application/use-cases/assistant.use-cases';
 import { ChatDto, ChatResponseDto, ExchangeDto, RateDto, UsageDto, UsageQueryDto } from '../dto/ai.dto';
 import { ApiErrorDto } from '../dto/error.dto';
 
@@ -15,7 +16,7 @@ const bearerOf = (req: Request): string => (req.headers.authorization ?? '').rep
 @Controller('ai')
 export class AssistantController {
   constructor(private readonly ask: AskAssistantUseCase, private readonly usage: GetUsageUseCase,
-    private readonly history: ListHistoryUseCase, private readonly rate: RateExchangeUseCase, private readonly clear: ClearHistoryUseCase) {}
+    private readonly history: ListHistoryUseCase, private readonly rate: RateExchangeUseCase, private readonly clear: ClearHistoryUseCase, private readonly stats: RatingStatsUseCase) {}
 
   @Post('chat') @HttpCode(200)
   @ApiOperation({
@@ -47,4 +48,8 @@ export class AssistantController {
   @Delete('history')
   @ApiOperation({ summary: 'Effacer mon historique (d\u2019une ferme, ou hors ferme si farmId absent)' })
   async clearHistory(@Query() q: UsageQueryDto, @CurrentPrincipal() p: Principal): Promise<{ deleted: number }> { return { deleted: await this.clear.execute({ userId: p.userId, farmId: q.farmId }) }; }
+
+  @Get('platform/ratings') @PlatformRoles(PlatformRole.Support, PlatformRole.Content)
+  @ApiOperation({ summary: 'Avis sur les réponses (console)', description: 'Compteurs seulement : le texte des échanges reste privé à leur auteur.' })
+  ratings(): Promise<{ up: number; down: number; total: number }> { return this.stats.execute(); }
 }
