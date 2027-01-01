@@ -110,3 +110,15 @@ model OutboxEvent {
   @@map("outbox_events")
   @@schema("production")
 }
+
+/// Validation d'un protocole de référence par Open Numeric (une ligne par espèce ; valable pour la version validée seulement).
+model TemplateValidation {
+  code        String   @id
+  version     Int
+  validatedBy String
+  validatedAt DateTime @default(now())
+  userId      String   @db.Uuid
+
+  @@map("template_validations")
+  @@schema("production")
+}

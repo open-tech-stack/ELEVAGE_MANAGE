@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Clock } from '@elevage/common';
 import { dayOf, DAY_MS } from '../../domain/day';
 import { ProtocolAlreadyAppliedError, ProtocolSpeciesMismatchError, TemplateNotFoundError } from '../../domain/errors';
-import { ProtocolApplicationRepository, TasksPort } from '../../domain/ports/ports';
+import { ProtocolApplicationRepository, TasksPort, TemplateValidationRepository, TemplateValidationView } from '../../domain/ports/ports';
 import { PROTOCOLS } from '../../domain/protocols/protocols.data';
 import { planProtocol } from '../../domain/protocols/protocol-planner';
 import type { ProtocolTemplate } from '../../domain/protocols/protocol.types';
@@ -57,5 +57,29 @@ export class ApplyProtocolUseCase {
     }
     await this.applications.update(batch.id, created);
     return { batchId: batch.id, templateCode: template.code, templateVersion: template.version, tasksCreated: created };
+  }
+}
+
+/** Validation par Open Numeric : rattachée à la version du protocole au moment de la validation, elle tombe si le protocole change. */
+export interface TemplateStatus { code: string; version: number; validatedBy: string | null; validatedAt: Date | null }
+
+@Injectable()
+export class ListTemplateStatusUseCase {
+  constructor(private readonly validations: TemplateValidationRepository) {}
+  async execute(): Promise<TemplateStatus[]> {
+    const done = new Map((await this.validations.list()).map((v) => [v.code, v]));
+    return PROTOCOLS.map((t) => { const v = done.get(t.code); const ok = v && v.version === t.version;
+      return { code: t.code, version: t.version, validatedBy: ok ? v.validatedBy : null, validatedAt: ok ? v.validatedAt : null }; });
+  }
+}
+
+@Injectable()
+export class ValidateTemplateUseCase {
+  constructor(private readonly validations: TemplateValidationRepository, private readonly clock: Clock) {}
+  async execute(i: { code: string; validatedBy: string; userId: string }): Promise<TemplateStatus> {
+    const t = findTemplate(i.code);
+    const v: TemplateValidationView & { userId: string } = { code: t.code, version: t.version, validatedBy: i.validatedBy.trim(), validatedAt: this.clock.now(), userId: i.userId };
+    await this.validations.save(v);
+    return { code: t.code, version: t.version, validatedBy: v.validatedBy, validatedAt: v.validatedAt };
   }
 }

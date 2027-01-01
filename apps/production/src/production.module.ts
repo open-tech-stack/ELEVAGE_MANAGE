@@ -7,7 +7,7 @@ import { PRODUCTION_CONFIG, ProductionConfig } from './config/production.config'
 import { ProductionMapper } from './application/mappers';
 import { ProductionAccess } from './application/services/production-access.service';
 import { DeleteBatchEventUseCase, ListBatchEventsUseCase, RecordBatchEventUseCase } from './application/use-cases/batch-event.use-cases';
-import { ApplyProtocolUseCase, GetProtocolUseCase, ListProtocolsUseCase } from './application/use-cases/protocol.use-cases';
+import { ApplyProtocolUseCase, GetProtocolUseCase, ListProtocolsUseCase, ListTemplateStatusUseCase, ValidateTemplateUseCase } from './application/use-cases/protocol.use-cases';
 import { GetBatchStatsUseCase, GetProductionSummaryUseCase } from './application/use-cases/stats.use-cases';
 import { CreateStockItemUseCase, DeleteStockItemUseCase, ListStockMovesUseCase, ListStockUseCase, MoveStockUseCase, UpdateStockItemUseCase } from './application/use-cases/stock.use-cases';
 import { BatchEventRepository, EntitlementsPort, FarmPort, FinancePort, HealthPort, ProtocolApplicationRepository, StockRepository, TasksPort } from './domain/ports/ports';
@@ -20,7 +20,9 @@ import { PrismaProtocolRepository } from './infrastructure/persistence/prisma-pr
 import { PrismaStockRepository } from './infrastructure/persistence/prisma-stock.repository';
 import { PrismaService } from './infrastructure/prisma/prisma.service';
 import { UuidV7Generator } from './infrastructure/uuid-v7.generator';
-import { ProductionPlatformController } from './presentation/controllers/platform.controller';
+import { PrismaTemplateValidationRepository } from './infrastructure/persistence/prisma-template-validation.repository';
+import { TemplateValidationRepository } from './domain/ports/ports';
+import { ProductionPlatformController, TemplateStatusController } from './presentation/controllers/platform.controller';
 import { PrismaPlatformStatsReader } from './infrastructure/persistence/prisma-platform-stats';
 import { PlatformStatsReader } from './domain/ports/platform-stats';
 import { ProductionController } from './presentation/controllers/production.controller';
@@ -28,6 +30,7 @@ import { ProductionController } from './presentation/controllers/production.cont
 const USE_CASES = [
   RecordBatchEventUseCase, ListBatchEventsUseCase, DeleteBatchEventUseCase, GetBatchStatsUseCase, GetProductionSummaryUseCase, ListStockUseCase, CreateStockItemUseCase, UpdateStockItemUseCase,
   DeleteStockItemUseCase, MoveStockUseCase, ListStockMovesUseCase, ListProtocolsUseCase, GetProtocolUseCase, ApplyProtocolUseCase,
+  ListTemplateStatusUseCase, ValidateTemplateUseCase,
 ];
 
 @Module({})
@@ -42,10 +45,11 @@ export class ProductionAppModule implements NestModule {
         MessagingModule.forRoot({ driver: config.EVENT_BUS_DRIVER, redisUrl: config.REDIS_URL }),
         LivenessModule.forRoot(),
       ],
-      controllers: [ProductionController, ProductionPlatformController],
+      controllers: [ProductionController, ProductionPlatformController, TemplateStatusController],
       providers: [
         { provide: PRODUCTION_CONFIG, useValue: config },
         PrismaService,
+        { provide: TemplateValidationRepository, useClass: PrismaTemplateValidationRepository },
         { provide: PlatformStatsReader, useClass: PrismaPlatformStatsReader },
         { provide: Clock, useClass: SystemClock },
         { provide: IdGenerator, useClass: UuidV7Generator },

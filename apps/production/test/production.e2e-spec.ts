@@ -24,12 +24,32 @@ describe('Service production (bout en bout, vraie base PostgreSQL)', () => {
   beforeAll(async () => { ({ app, prisma, entitlements: ent, farms, tasks, health, finance, tokenFor, consumer } = await createProductionApp()); });
   afterAll(async () => { await app.close(); });
   beforeEach(async () => {
-    await prisma.$executeRawUnsafe('TRUNCATE "production"."batch_events", "production"."stock_items", "production"."stock_moves", "production"."protocol_applications", "production"."outbox_events"');
+    await prisma.$executeRawUnsafe('TRUNCATE "production"."batch_events", "production"."stock_items", "production"."stock_moves", "production"."protocol_applications", "production"."template_validations", "production"."outbox_events"');
     ent.locked.clear(); farms.farms.clear(); tasks.created = []; tasks.failAfter = null; health.losses.clear(); finance.sold.clear();
     farm = farms.add(owner, [{ userId: sup, role: 'SUPERVISOR' }, { userId: agent, role: 'AGENT' }], [
       { id: batch, name: 'Lot chair 1', species: 'BROILER', initialCount: 500, startedOn: new Date(`${day(-20)}T00:00:00Z`), active: true },
       { id: closed, name: 'Ancien lot', species: 'BROILER', initialCount: 50, startedOn: new Date(`${day(-90)}T00:00:00Z`), active: false },
     ]);
+  });
+
+  describe('validation des protocoles', () => {
+    const plat = (r: string) => ({ Authorization: `Bearer ${tokenFor(randomUUID(), r)}` });
+    it('est visible de tous, posée par le rôle Contenu seulement', async () => {
+      const before = (await api().get(`${V}/production/template-status`).set(as(owner)).expect(200)).body;
+      expect(before.find((t: { code: string }) => t.code === 'broiler')).toMatchObject({ validatedBy: null });
+      await api().post(`${V}/production/platform/templates/broiler/validate`).set(as(owner)).send({ validatedBy: 'Dr X' }).expect(403);
+      await api().post(`${V}/production/platform/templates/broiler/validate`).set(plat('SUPPORT')).send({ validatedBy: 'Dr X' }).expect(403);
+      await api().post(`${V}/production/platform/templates/inconnu/validate`).set(plat('CONTENT')).send({ validatedBy: 'Dr X' }).expect(404);
+      await api().post(`${V}/production/platform/templates/broiler/validate`).set(plat('CONTENT')).send({ validatedBy: '' }).expect(400);
+      await api().post(`${V}/production/platform/templates/broiler/validate`).set(plat('CONTENT')).send({ validatedBy: 'Dr Ouédraogo, vétérinaire' }).expect(201);
+      const after = (await api().get(`${V}/production/template-status`).set(as(agent)).expect(200)).body;
+      expect(after.find((t: { code: string }) => t.code === 'broiler')).toMatchObject({ validatedBy: 'Dr Ouédraogo, vétérinaire' });
+      expect(after.find((t: { code: string }) => t.code === 'catfish').validatedBy).toBeNull();
+    });
+    it('tombe quand la version du protocole a changé', async () => {
+      await prisma.$executeRawUnsafe(`INSERT INTO "production"."template_validations" ("code","version","validatedBy","userId") VALUES ('catfish', 0, 'Ancien', '${randomUUID()}')`);
+      expect((await api().get(`${V}/production/template-status`).set(as(owner)).expect(200)).body.find((t: { code: string }) => t.code === 'catfish').validatedBy).toBeNull();
+    });
   });
 
   describe('journal du lot', () => {
