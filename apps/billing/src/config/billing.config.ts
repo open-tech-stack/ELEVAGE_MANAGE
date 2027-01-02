@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { baseEnvSchema, env } from '@elevage/common';
 
 export const billingEnvSchema = baseEnvSchema.extend({
-  PORT: env.int(3002, 1),
+  BILLING_PORT: env.int(3002, 1),
   BILLING_DATABASE_URL: z.string().min(1, 'adresse PostgreSQL du service (avec ?schema=billing)'),
   /** Clé partagée entre services pour les routes /internal (jamais exposées par la passerelle). */
   INTERNAL_API_KEY: z.string().min(16, 'clé de service à service (16 caractères minimum)'),

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { baseEnvSchema, env } from '@elevage/common';
 
 export const aiEnvSchema = baseEnvSchema.extend({
-  PORT: env.int(3004, 1),
+  AI_GATEWAY_PORT: env.int(3004, 1),
   AI_DATABASE_URL: z.string().min(1, 'adresse PostgreSQL du service (avec ?schema=ai)'),
   INTERNAL_API_KEY: z.string().min(16, 'clé de service à service (16 caractères minimum)'),
   PEER_TIMEOUT_MS: env.int(5000, 100),

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { baseEnvSchema, env } from '@elevage/common';
 
 export const farmsEnvSchema = baseEnvSchema.extend({
-  PORT: env.int(3003, 1),
+  FARMS_PORT: env.int(3003, 1),
   FARMS_DATABASE_URL: z.string().min(1, 'adresse PostgreSQL du service (avec ?schema=farms)'),
   /** Clé partagée avec billing et auth pour les appels de service à service. */
   INTERNAL_API_KEY: z.string().min(16, 'clé de service à service (16 caractères minimum)'),

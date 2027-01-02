@@ -4,7 +4,7 @@ import { baseEnvSchema, env } from '@elevage/common';
 export const authEnvSchema = baseEnvSchema.extend({
   /** Clé de service à service pour /internal (création de comptes demandée par farms). */
   INTERNAL_API_KEY: z.string().min(16).optional(),
-  PORT: env.int(3001, 1),
+  AUTH_PORT: env.int(3001, 1),
   AUTH_DATABASE_URL: z.string().min(1, "adresse PostgreSQL du service (avec ?schema=auth)"),
   JWT_PRIVATE_KEY: z.string().min(1, 'clé privée RS256 (PEM, base64) requise'),
   JWT_ISSUER: z.string().default('elevage-auth'),
