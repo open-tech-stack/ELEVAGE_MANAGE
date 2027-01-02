@@ -10,7 +10,7 @@ export class FarmsMapper {
   constructor(private readonly clock: Clock) {}
   farm(f: Farm, myRole: FarmRole): FarmView {
     const s = f.snapshot;
-    return { id: s.id, ownerId: s.ownerId, name: s.name, location: s.location, notes: s.notes, myRole, suspended: f.isSuspended, suspendedReason: s.suspendedReason, createdAt: s.createdAt.toISOString() };
+    return { id: s.id, ownerId: s.ownerId, name: s.name, location: s.location, notes: s.notes, myRole, suspended: f.isSuspended, suspendedReason: s.suspendedReason, settings: { lateAfterHours: s.lateAfterHours, lowStockDays: s.lowStockDays, mortalityAlertPct: s.mortalityAlertPct, supervisorSeesMargin: s.supervisorSeesMargin }, createdAt: s.createdAt.toISOString() };
   }
   member(m: Member, withPay: boolean): MemberView {
     const s = m.snapshot;
@@ -21,6 +21,6 @@ export class FarmsMapper {
   }
   batch(b: Batch): BatchView {
     const s = b.snapshot;
-    return { id: s.id, farmId: s.farmId, species: s.species, name: s.name, initialCount: s.initialCount, startedOn: s.startedOn.toISOString().slice(0, 10), status: s.status, closedOn: s.closedOn?.toISOString().slice(0, 10) ?? null, ageDays: b.ageDays(this.clock.now()), notes: s.notes };
+    return { id: s.id, farmId: s.farmId, species: s.species, name: s.name, initialCount: s.initialCount, startedOn: s.startedOn.toISOString().slice(0, 10), status: s.status, closedOn: s.closedOn?.toISOString().slice(0, 10) ?? null, ageDays: b.ageDays(this.clock.now()), notes: s.notes, building: s.building, saleDay: s.saleDay, salePrice: s.salePrice, priceFeed: s.priceFeed, priceYoung: s.priceYoung };
   }
 }

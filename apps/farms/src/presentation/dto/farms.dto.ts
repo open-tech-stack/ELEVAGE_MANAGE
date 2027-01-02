@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsInt, IsISO8601, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsInt, IsISO8601, IsNumber, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { BatchStatus, MemberRole, SalaryPeriod, Species } from '@elevage/contracts';
 
 const speciesValues = Object.values(Species);
@@ -14,6 +14,14 @@ export class UpdateFarmDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MinLength(2) @MaxLength(80) name?: string;
   @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsString() @MaxLength(120) location?: string | null;
   @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsString() @MaxLength(500) notes?: string | null;
+  @ApiPropertyOptional({ description: 'Une tâche est en retard après ce nombre d\u2019heures' }) @IsOptional() @IsInt() @Min(0) @Max(72) lateAfterHours?: number;
+  @ApiPropertyOptional({ description: 'Alerte de stock sous ce nombre de jours' }) @IsOptional() @IsInt() @Min(1) @Max(60) lowStockDays?: number;
+  @ApiPropertyOptional({ description: 'Alerte de mortalité (% par saisie)' }) @IsOptional() @IsNumber() @Min(0.1) @Max(100) mortalityAlertPct?: number;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() supervisorSeesMargin?: boolean;
+}
+
+export class FarmSettingsDto {
+  @ApiProperty() lateAfterHours!: number; @ApiProperty() lowStockDays!: number; @ApiProperty() mortalityAlertPct!: number; @ApiProperty() supervisorSeesMargin!: boolean;
 }
 
 export class FarmDto {
@@ -25,6 +33,7 @@ export class FarmDto {
   @ApiProperty({ enum: ['OWNER', ...Object.values(MemberRole)], description: 'Mon rôle dans cette ferme' }) myRole!: string;
   @ApiProperty({ description: 'true : suspendue par Open Numeric, plus aucune action possible' }) suspended!: boolean;
   @ApiProperty({ nullable: true, description: 'Motif de la suspension' }) suspendedReason!: string | null;
+  @ApiProperty({ type: FarmSettingsDto }) settings!: FarmSettingsDto;
   @ApiProperty() createdAt!: string;
 }
 
@@ -85,6 +94,11 @@ export class UpdateBatchDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MinLength(2) @MaxLength(80) name?: string;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(1_000_000) initialCount?: number;
   @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsString() @MaxLength(500) notes?: string | null;
+  @ApiPropertyOptional({ nullable: true, description: 'Bâtiment ou bassin' }) @IsOptional() @IsString() @MaxLength(80) building?: string | null;
+  @ApiPropertyOptional({ description: 'Jour de vente prévu' }) @IsOptional() @IsInt() @Min(1) @Max(730) saleDay?: number;
+  @ApiPropertyOptional({ description: 'Prix de vente prévu (F)' }) @IsOptional() @IsInt() @Min(0) @Max(100_000_000) salePrice?: number;
+  @ApiPropertyOptional({ description: 'Prix de l\u2019aliment (F/kg)' }) @IsOptional() @IsInt() @Min(0) @Max(100_000_000) priceFeed?: number;
+  @ApiPropertyOptional({ description: 'Prix d\u2019un jeune (F)' }) @IsOptional() @IsInt() @Min(0) @Max(100_000_000) priceYoung?: number;
 }
 export class CloseBatchDto {
   @ApiPropertyOptional({ example: '2026-12-24', description: 'Par défaut : aujourd\u2019hui' }) @IsOptional() @IsISO8601({ strict: true }) closedOn?: string;
@@ -103,6 +117,11 @@ export class BatchDto {
   @ApiProperty({ nullable: true }) closedOn!: string | null;
   @ApiProperty({ description: 'Âge du lot en jours (figé à la clôture)' }) ageDays!: number;
   @ApiProperty({ nullable: true }) notes!: string | null;
+  @ApiProperty({ nullable: true }) building!: string | null;
+  @ApiProperty({ nullable: true }) saleDay!: number | null;
+  @ApiProperty({ nullable: true }) salePrice!: number | null;
+  @ApiProperty({ nullable: true }) priceFeed!: number | null;
+  @ApiProperty({ nullable: true }) priceYoung!: number | null;
 }
 
 export class ContentBatchDto {

@@ -28,6 +28,19 @@ export class PrismaNotificationRepository extends NotificationRepository {
     const { data, ...rest } = n.snapshot;
     return (await this.prisma.notification.createMany({ data: [{ ...rest, data: data as Prisma.InputJsonValue }], skipDuplicates: true })).count === 1;
   }
+  async mergeAssigned(userId: string, eventId: string, title: string, since: Date): Promise<boolean> {
+    const row = await this.prisma.notification.findFirst({ where: { userId, kind: 'TASK_ASSIGNED', readAt: null, createdAt: { gte: since } }, orderBy: { createdAt: 'desc' } });
+    if (!row) return false;
+    const d = (row.data ?? {}) as { count?: number; eventIds?: string[]; first?: string; taskId?: unknown; farmId?: unknown };
+    const ids = d.eventIds ?? [];
+    if (ids.includes(eventId)) return true;
+    const count = (d.count ?? 1) + 1;
+    const first = d.first ?? title;
+    await this.prisma.notification.update({ where: { id: row.id }, data: {
+      title: `${count} nouvelles tâches`, body: `${first} et ${count - 1} autre${count - 1 > 1 ? 's' : ''}. Ouvrez « Aujourd\u2019hui » pour tout voir.`,
+      data: { ...d, count, first, eventIds: [...ids, eventId].slice(-200) } as Prisma.InputJsonValue } });
+    return true;
+  }
   async save(n: Notification): Promise<void> { await this.prisma.notification.update({ where: { id: n.id }, data: { readAt: n.snapshot.readAt } }); }
   async delete(id: string): Promise<void> { await this.prisma.notification.deleteMany({ where: { id } }); }
   async markAllRead(userId: string, now: Date): Promise<number> { return (await this.prisma.notification.updateMany({ where: { userId, readAt: null }, data: { readAt: now } })).count; }

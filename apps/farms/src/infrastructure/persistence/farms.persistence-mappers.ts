@@ -5,7 +5,7 @@ import { Member } from '../../domain/member.entity';
 import type { Batch as BatchRow, Farm as FarmRow, Member as MemberRow } from '../prisma/generated/client';
 
 export const FarmMapper = {
-  toDomain: (r: FarmRow): Farm => Farm.restore({ id: r.id, ownerId: r.ownerId, name: r.name, location: r.location, notes: r.notes, suspendedAt: r.suspendedAt, suspendedReason: r.suspendedReason, createdAt: r.createdAt, updatedAt: r.updatedAt }),
+  toDomain: (r: FarmRow): Farm => Farm.restore({ id: r.id, ownerId: r.ownerId, name: r.name, location: r.location, notes: r.notes, suspendedAt: r.suspendedAt, suspendedReason: r.suspendedReason, lateAfterHours: r.lateAfterHours, lowStockDays: r.lowStockDays, mortalityAlertPct: r.mortalityAlertPct, supervisorSeesMargin: r.supervisorSeesMargin, createdAt: r.createdAt, updatedAt: r.updatedAt }),
   toRow: (f: Farm) => ({ ...f.snapshot }),
 };
 
@@ -18,6 +18,6 @@ export const MemberMapper = {
 };
 
 export const BatchMapper = {
-  toDomain: (r: BatchRow): Batch => Batch.restore({ id: r.id, farmId: r.farmId, ownerId: r.ownerId, species: r.species as Species, name: r.name, initialCount: r.initialCount, startedOn: r.startedOn, status: r.status, closedOn: r.closedOn, notes: r.notes, createdAt: r.createdAt, updatedAt: r.updatedAt }),
+  toDomain: (r: BatchRow): Batch => Batch.restore({ id: r.id, farmId: r.farmId, ownerId: r.ownerId, species: r.species as Species, name: r.name, initialCount: r.initialCount, startedOn: r.startedOn, status: r.status, closedOn: r.closedOn, notes: r.notes, building: r.building, saleDay: r.saleDay, salePrice: r.salePrice, priceFeed: r.priceFeed, priceYoung: r.priceYoung, createdAt: r.createdAt, updatedAt: r.updatedAt }),
   toRow: (b: Batch) => ({ ...b.snapshot }),
 };

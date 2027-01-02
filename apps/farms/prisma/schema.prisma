@@ -43,6 +43,11 @@ model Farm {
   /// Suspension décidée par Open Numeric (null : ferme active).
   suspendedAt     DateTime?
   suspendedReason String?
+  /// Réglages de la ferme choisis par le propriétaire.
+  lateAfterHours       Int     @default(2)
+  lowStockDays         Int     @default(3)
+  mortalityAlertPct    Float   @default(5)
+  supervisorSeesMargin Boolean @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   members   Member[]
@@ -92,6 +97,12 @@ model Batch {
   status       BatchStatus @default(ACTIVE)
   closedOn     DateTime?   @db.Date
   notes        String?
+  /// Hypothèses du propriétaire pour la marge prévue (null : valeurs par défaut de l'espèce).
+  building     String?
+  saleDay      Int?
+  salePrice    Int?
+  priceFeed    Int?
+  priceYoung   Int?
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 

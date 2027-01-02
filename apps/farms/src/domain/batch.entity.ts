@@ -4,7 +4,7 @@ import { BatchClosedError } from './errors';
 import type { DomainFact } from './domain-fact';
 
 export interface BatchProps {
-  id: string; farmId: string; ownerId: string; species: Species; name: string; initialCount: number; startedOn: Date; status: BatchStatus; closedOn: Date | null; notes: string | null; createdAt: Date; updatedAt: Date;
+  id: string; farmId: string; ownerId: string; species: Species; name: string; initialCount: number; startedOn: Date; status: BatchStatus; closedOn: Date | null; notes: string | null; building: string | null; saleDay: number | null; salePrice: number | null; priceFeed: number | null; priceYoung: number | null; createdAt: Date; updatedAt: Date;
 }
 
 /** Lot d'élevage (bande de poulets de chair, bassin de silures…). */
@@ -16,7 +16,7 @@ export class Batch {
   static start(i: { id: string; farmId: string; ownerId: string; species: Species; name: string; initialCount: number; startedOn: Date; notes?: string | null; now: Date }): Batch {
     Batch.assertCount(i.initialCount);
     if (i.startedOn.getTime() > i.now.getTime() + 86_400_000) throw new ValidationError('La date de mise en place ne peut pas être dans le futur');
-    const b = new Batch({ id: i.id, farmId: i.farmId, ownerId: i.ownerId, species: i.species, name: Batch.cleanName(i.name), initialCount: i.initialCount, startedOn: i.startedOn, status: 'ACTIVE', closedOn: null, notes: i.notes?.trim() || null, createdAt: i.now, updatedAt: i.now });
+    const b = new Batch({ id: i.id, farmId: i.farmId, ownerId: i.ownerId, species: i.species, name: Batch.cleanName(i.name), initialCount: i.initialCount, startedOn: i.startedOn, status: 'ACTIVE', closedOn: null, building: null, saleDay: null, salePrice: null, priceFeed: null, priceYoung: null, notes: i.notes?.trim() || null, createdAt: i.now, updatedAt: i.now });
     b.facts.push({ type: FarmEvents.BatchStarted, payload: { farmId: i.farmId, ownerId: i.ownerId, batchId: b.id, species: i.species, initialCount: i.initialCount, startedOn: i.startedOn.toISOString().slice(0, 10) }, actorId: i.ownerId });
     return b;
   }
@@ -30,11 +30,16 @@ export class Batch {
     return Math.max(0, Math.floor((end.getTime() - this.props.startedOn.getTime()) / 86_400_000));
   }
 
-  update(c: { name?: string; initialCount?: number; notes?: string | null }, now: Date): void {
+  update(c: { name?: string; initialCount?: number; notes?: string | null; building?: string | null; saleDay?: number; salePrice?: number; priceFeed?: number; priceYoung?: number }, now: Date): void {
     if (this.props.status === 'CLOSED') throw new BatchClosedError();
     if (c.name !== undefined) this.props.name = Batch.cleanName(c.name);
     if (c.initialCount !== undefined) { Batch.assertCount(c.initialCount); this.props.initialCount = c.initialCount; }
     if (c.notes !== undefined) this.props.notes = c.notes?.trim() || null;
+    if (c.building !== undefined) this.props.building = c.building?.trim().slice(0, 80) || null;
+    if (c.saleDay !== undefined) this.props.saleDay = c.saleDay;
+    if (c.salePrice !== undefined) this.props.salePrice = c.salePrice;
+    if (c.priceFeed !== undefined) this.props.priceFeed = c.priceFeed;
+    if (c.priceYoung !== undefined) this.props.priceYoung = c.priceYoung;
     this.props.updatedAt = now;
     this.facts.push({ type: FarmEvents.BatchUpdated, payload: { farmId: this.farmId, ownerId: this.props.ownerId, batchId: this.id }, actorId: this.props.ownerId });
   }

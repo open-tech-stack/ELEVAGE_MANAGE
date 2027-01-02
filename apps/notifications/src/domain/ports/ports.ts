@@ -10,6 +10,8 @@ export abstract class NotificationRepository {
   abstract search(userId: string, unreadOnly: boolean, page: PageRequest): Promise<Page<Notification>>;
   /** Faux si une notification existe déjà pour cet événement et ce destinataire. */
   abstract insertIfNew(n: Notification): Promise<boolean>;
+  /** Ajoute la tâche à la dernière notification « nouvelle tâche » non lue, si elle date de moins de `since`. Faux : rien à regrouper. */
+  abstract mergeAssigned(userId: string, eventId: string, title: string, since: Date): Promise<boolean>;
   abstract save(n: Notification): Promise<void>;
   abstract delete(id: string): Promise<void>;
   abstract markAllRead(userId: string, now: Date): Promise<number>;

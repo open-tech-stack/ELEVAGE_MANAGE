@@ -2,7 +2,7 @@ import { FarmEvents } from '@elevage/contracts';
 import { ValidationError } from '@elevage/common';
 import type { DomainFact } from './domain-fact';
 
-export interface FarmProps { id: string; ownerId: string; name: string; location: string | null; notes: string | null; suspendedAt: Date | null; suspendedReason: string | null; createdAt: Date; updatedAt: Date }
+export interface FarmProps { id: string; ownerId: string; name: string; location: string | null; notes: string | null; suspendedAt: Date | null; suspendedReason: string | null; lateAfterHours: number; lowStockDays: number; mortalityAlertPct: number; supervisorSeesMargin: boolean; createdAt: Date; updatedAt: Date }
 
 export class Farm {
   private facts: DomainFact[] = [];
@@ -10,7 +10,7 @@ export class Farm {
   static restore(p: FarmProps): Farm { return new Farm({ ...p }); }
 
   static create(i: { id: string; ownerId: string; name: string; location?: string | null; notes?: string | null; now: Date }): Farm {
-    const f = new Farm({ id: i.id, ownerId: i.ownerId, name: Farm.cleanName(i.name), location: i.location?.trim() || null, notes: i.notes?.trim() || null, suspendedAt: null, suspendedReason: null, createdAt: i.now, updatedAt: i.now });
+    const f = new Farm({ id: i.id, ownerId: i.ownerId, name: Farm.cleanName(i.name), location: i.location?.trim() || null, notes: i.notes?.trim() || null, suspendedAt: null, suspendedReason: null, lateAfterHours: 2, lowStockDays: 3, mortalityAlertPct: 5, supervisorSeesMargin: false, createdAt: i.now, updatedAt: i.now });
     f.facts.push({ type: FarmEvents.FarmCreated, payload: { farmId: f.id, ownerId: i.ownerId, name: f.props.name }, actorId: i.ownerId });
     return f;
   }
@@ -20,10 +20,14 @@ export class Farm {
   get snapshot(): Readonly<FarmProps> { return this.props; }
   isOwnedBy(userId: string): boolean { return this.props.ownerId === userId; }
 
-  update(c: { name?: string; location?: string | null; notes?: string | null }, now: Date): void {
+  update(c: { name?: string; location?: string | null; notes?: string | null; lateAfterHours?: number; lowStockDays?: number; mortalityAlertPct?: number; supervisorSeesMargin?: boolean }, now: Date): void {
     if (c.name !== undefined) this.props.name = Farm.cleanName(c.name);
     if (c.location !== undefined) this.props.location = c.location?.trim() || null;
     if (c.notes !== undefined) this.props.notes = c.notes?.trim() || null;
+    if (c.lateAfterHours !== undefined) this.props.lateAfterHours = c.lateAfterHours;
+    if (c.lowStockDays !== undefined) this.props.lowStockDays = c.lowStockDays;
+    if (c.mortalityAlertPct !== undefined) this.props.mortalityAlertPct = c.mortalityAlertPct;
+    if (c.supervisorSeesMargin !== undefined) this.props.supervisorSeesMargin = c.supervisorSeesMargin;
     this.props.updatedAt = now;
     this.facts.push({ type: FarmEvents.FarmUpdated, payload: { farmId: this.id, name: this.props.name }, actorId: this.ownerId });
   }

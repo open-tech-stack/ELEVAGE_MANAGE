@@ -35,6 +35,15 @@ describe('Service farms (bout en bout, vraie base PostgreSQL)', () => {
       expect(up.body).toMatchObject({ name: 'Ferme Nord', location: null });
     });
 
+    it('garde les réglages de la ferme, avec des bornes', async () => {
+      const f = await createFarm().expect(201);
+      expect(f.body.settings).toEqual({ lateAfterHours: 2, lowStockDays: 3, mortalityAlertPct: 5, supervisorSeesMargin: false });
+      const up = await api().patch(`${V}/farms/${f.body.id}`).set(as(owner)).send({ lateAfterHours: 4, lowStockDays: 5, mortalityAlertPct: 1.5, supervisorSeesMargin: true }).expect(200);
+      expect(up.body.settings).toEqual({ lateAfterHours: 4, lowStockDays: 5, mortalityAlertPct: 1.5, supervisorSeesMargin: true });
+      await api().patch(`${V}/farms/${f.body.id}`).set(as(owner)).send({ lowStockDays: 0 }).expect(400);
+      expect((await api().get(`${V}/farms/${f.body.id}`).set(as(owner)).expect(200)).body.settings.lowStockDays).toBe(5);
+    });
+
     it('cache la ferme d\u2019un propriétaire aux autres', async () => {
       const f = await createFarm().expect(201);
       expect((await api().get(`${V}/farms/${f.body.id}`).set(as(other)).expect(404)).body.code).toBe('FARM_NOT_FOUND');
@@ -223,6 +232,9 @@ describe('Service farms (bout en bout, vraie base PostgreSQL)', () => {
       expect(b.body.ageDays).toBeGreaterThanOrEqual(23);
       const up = await api().patch(`${V}/farms/${f.body.id}/batches/${b.body.id}`).set(as(owner)).send({ initialCount: 480, name: 'Bande de décembre' }).expect(200);
       expect(up.body).toMatchObject({ initialCount: 480, name: 'Bande de décembre' });
+      const plan = await api().patch(`${V}/farms/${f.body.id}/batches/${b.body.id}`).set(as(owner)).send({ saleDay: 42, salePrice: 2500, priceFeed: 450, priceYoung: 600 }).expect(200);
+      expect(plan.body).toMatchObject({ saleDay: 42, salePrice: 2500, priceFeed: 450, priceYoung: 600 });
+      await api().patch(`${V}/farms/${f.body.id}/batches/${b.body.id}`).set(as(owner)).send({ saleDay: 0 }).expect(400);
       const closed = await api().post(`${V}/farms/${f.body.id}/batches/${b.body.id}/close`).set(as(owner)).send({ closedOn: '2026-12-20' }).expect(200);
       expect(closed.body).toMatchObject({ status: 'CLOSED', closedOn: '2026-12-20', ageDays: 19 });
       expect((await api().post(`${V}/farms/${f.body.id}/batches/${b.body.id}/close`).set(as(owner)).send({}).expect(409)).body.code).toBe('BATCH_CLOSED');

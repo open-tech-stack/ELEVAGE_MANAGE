@@ -44,6 +44,13 @@ describe('Service notifications (bout en bout, vraie base PostgreSQL)', () => {
       expect(list.items[0].body).toContain('Nourrir le lot A');
       expect(sms.sent).toHaveLength(0);
     });
+    it('regroupe les tâches assignées d\u2019un coup en une seule notification', async () => {
+      const e1 = task(agent); const e2 = task(agent); const e3 = task(agent);
+      await consumer.handle(e1); await consumer.handle(e2); await consumer.handle(e3); await consumer.handle(e2);
+      const list = await mine(agent);
+      expect(list.items).toHaveLength(1);
+      expect(list.items[0]).toMatchObject({ title: '3 nouvelles tâches', read: false });
+    });
     it('ignore un événement livré deux fois', async () => {
       const e = task(agent);
       await consumer.handle(e); await consumer.handle(e);
@@ -123,7 +130,7 @@ describe('Service notifications (bout en bout, vraie base PostgreSQL)', () => {
 
   describe('ma boîte de réception', () => {
     it('liste, compte, marque lu, supprime : seulement les miennes', async () => {
-      await consumer.handle(task(agent)); await consumer.handle(task(agent)); await consumer.handle(task(other));
+      await consumer.handle(verified(agent)); await consumer.handle(verified(agent)); await consumer.handle(verified(other));
       const list = await mine(agent);
       expect(list.items).toHaveLength(2);
       expect((await api().get(`${V}/notifications/unread-count`).set(as(agent)).expect(200)).body).toEqual({ notifications: 2, announcements: 0, total: 2 });
@@ -140,13 +147,13 @@ describe('Service notifications (bout en bout, vraie base PostgreSQL)', () => {
       await api().get(`${V}/notifications`).expect(401);
     });
     it('marque tout comme lu', async () => {
-      for (let i = 0; i < 3; i++) await consumer.handle(task(agent));
+      for (let i = 0; i < 3; i++) await consumer.handle(verified(agent));
       expect((await api().post(`${V}/notifications/read-all`).set(as(agent)).expect(200)).body).toEqual({ updated: 3 });
       expect((await api().post(`${V}/notifications/read-all`).set(as(agent)).expect(200)).body).toEqual({ updated: 0 });
       expect((await mine(agent, '?unread=true')).items).toHaveLength(0);
     });
     it('pagine', async () => {
-      for (let i = 0; i < 5; i++) await consumer.handle(task(agent));
+      for (let i = 0; i < 5; i++) await consumer.handle(verified(agent));
       const p = await mine(agent, '?page=2&pageSize=2');
       expect(p.items).toHaveLength(2); expect(p.meta).toMatchObject({ page: 2, pageSize: 2, total: 5, totalPages: 3 });
     });

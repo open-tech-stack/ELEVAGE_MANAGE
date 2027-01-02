@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Clock, IdGenerator } from '@elevage/common';
-import type { DomainEvent } from '@elevage/contracts';
+import { NotificationKind, type DomainEvent } from '@elevage/contracts';
 import { Notification, NotificationDraft } from '../../domain/notification.entity';
 import { AccountPort, NotificationRepository, PreferenceRepository, SmsProvider, SmsRepository } from '../../domain/ports/ports';
 import { SmsMessage } from '../../domain/sms.entity';
@@ -23,6 +23,12 @@ export class EventNotifier {
     let created = 0;
     for (const draft of draftsFor(event)) {
       const now = this.clock.now();
+      // Un protocole crée une dizaine de tâches d'un coup : une seule notification regroupée plutôt qu'une par tâche.
+      if (draft.kind === NotificationKind.TaskAssigned) {
+        const title = String(draft.data?.title ?? '');
+        if (await this.notifications.mergeAssigned(draft.userId, event.id, title, new Date(now.getTime() - 120_000))) { created += 1; continue; }
+        draft.data = { ...draft.data, count: 1, first: title, eventIds: [event.id] };
+      }
       const n = Notification.create({ ...draft, id: this.ids.next(), eventId: event.id, now });
       if (!(await this.notifications.insertIfNew(n))) continue;
       created += 1;

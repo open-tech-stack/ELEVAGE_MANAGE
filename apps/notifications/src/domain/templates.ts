@@ -27,7 +27,7 @@ export function draftsFor(event: DomainEvent): NotificationDraft[] {
     case BillingEvents.SubscriptionExpired:
       return p.ownerId ? [{ userId: str(p.ownerId), kind: NotificationKind.SubscriptionExpired, title: 'Abonnement expiré', body: 'Votre abonnement a expiré : vos fermes sont en lecture seule. Renouvelez-le pour reprendre la saisie.', data: { endsAt: p.endsAt }, sms: 'Élevage Manager : votre abonnement a expiré, vos fermes sont en lecture seule. Renouvelez-le pour reprendre.' }] : [];
     case TaskEvents.Assigned:
-      return p.assigneeId && p.assigneeId !== event.actorId ? [{ userId: str(p.assigneeId), kind: NotificationKind.TaskAssigned, title: 'Nouvelle tâche', body: `${str(p.title)} : à faire avant le ${day(str(p.dueAt))}.`, data: { taskId: p.taskId, farmId: p.farmId } }] : [];
+      return p.assigneeId && p.assigneeId !== event.actorId ? [{ userId: str(p.assigneeId), kind: NotificationKind.TaskAssigned, title: 'Nouvelle tâche', body: `${str(p.title)} : à faire avant le ${day(str(p.dueAt))}.`, data: { taskId: p.taskId, farmId: p.farmId, title: str(p.title) } }] : [];
     // Propriétaire et superviseurs actifs : tous ceux qui peuvent valider.
     case TaskEvents.Submitted:
       return managersOf(p, event.actorId).map((userId) => ({ userId, kind: NotificationKind.TaskSubmitted, title: 'Tâche à valider', body: `${str(p.title)} attend votre validation.`, data: { taskId: p.taskId, farmId: p.farmId } }));

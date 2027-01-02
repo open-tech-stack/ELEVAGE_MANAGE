@@ -32,9 +32,9 @@ export class ManageBatchUseCase {
     if (!b || b.farmId !== farmId) throw new BatchNotFoundError();
     return b;
   }
-  async update(c: { ownerId: string; farmId: string; batchId: string; name?: string; initialCount?: number; notes?: string | null }): Promise<BatchView> {
+  async update(c: { ownerId: string; farmId: string; batchId: string; name?: string; initialCount?: number; notes?: string | null; building?: string | null; saleDay?: number; salePrice?: number; priceFeed?: number; priceYoung?: number }): Promise<BatchView> {
     const b = await this.load(c.ownerId, c.farmId, c.batchId);
-    b.update({ name: c.name, initialCount: c.initialCount, notes: c.notes }, this.clock.now());
+    b.update({ name: c.name, initialCount: c.initialCount, notes: c.notes, building: c.building, saleDay: c.saleDay, salePrice: c.salePrice, priceFeed: c.priceFeed, priceYoung: c.priceYoung }, this.clock.now());
     await this.batches.save(b);
     return this.mapper.batch(b);
   }

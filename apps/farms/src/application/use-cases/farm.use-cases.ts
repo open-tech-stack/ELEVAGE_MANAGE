@@ -22,10 +22,10 @@ export class CreateFarmUseCase {
 @Injectable()
 export class UpdateFarmUseCase {
   constructor(private readonly farms: FarmRepository, private readonly access: FarmAccess, private readonly clock: Clock, private readonly mapper: FarmsMapper) {}
-  async execute(i: { farmId: string; ownerId: string; name?: string; location?: string | null; notes?: string | null }): Promise<FarmView> {
+  async execute(i: { farmId: string; ownerId: string; name?: string; location?: string | null; notes?: string | null; lateAfterHours?: number; lowStockDays?: number; mortalityAlertPct?: number; supervisorSeesMargin?: boolean }): Promise<FarmView> {
     const farm = await this.access.ownedFarm(i.farmId, i.ownerId);
     await this.access.writable(i.ownerId);
-    farm.update({ name: i.name, location: i.location, notes: i.notes }, this.clock.now());
+    farm.update({ name: i.name, location: i.location, notes: i.notes, lateAfterHours: i.lateAfterHours, lowStockDays: i.lowStockDays, mortalityAlertPct: i.mortalityAlertPct, supervisorSeesMargin: i.supervisorSeesMargin }, this.clock.now());
     await this.farms.save(farm);
     return this.mapper.farm(farm, 'OWNER');
   }
